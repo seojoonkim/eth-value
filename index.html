@@ -16031,7 +16031,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                         <div class="metric-tabs" data-chart="blobCount">
                             <button class="metric-tab active" data-period="90">90D</button>
                             <button class="metric-tab" data-period="365">1Y</button>
-                            <button class="metric-tab active" data-period="all">All</button>
+                            <button class="metric-tab" data-period="all">All</button>
                         </div>
                     </div>
                     <div class="metric-chart"><div class="chart-loader"><div class="spinner"></div><span class="loading-text">Loading...</span></div><canvas id="blob-count-chart"></canvas></div>
@@ -23691,10 +23691,15 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                             if (k.trim().toLowerCase() === 'text' && typeof o[k] === 'string' && o[k].trim()) { out = o[k].trim(); break; }
                         }
                     }
-                } catch (_) { out = null; }
+                } catch (_) {
+                    // Broken JSON whose text lost its key (2026-12-24): take the three-paragraph string after the reasoning list.
+                    const m = s.match(/\]\s*,\s*"(?:\s*text"\s*:\s*")?([^"{}]*\|\|\|[\s\S]*)$/i);
+                    out = m ? m[1].trim() : null;
+                }
                 if (!out || /^[\[{]/.test(out)) return null;
                 s = out;
             }
+            s = s.replace(/\\?"\s*(?:\]\s*\}?|\})\s*$/, '');   // leftover closing brackets from a broken JSON reply
             if (lang === 'ko') {
                 for (const [zh, ko] of Object.entries(KO_HAN_FIX)) s = s.split(zh).join(ko);
             }

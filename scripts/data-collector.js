@@ -1182,10 +1182,12 @@ IMPORTANT:
                         
                         // Extract text: take everything after "text":" until closing "}
                         const textIdx = jsonStr.indexOf('"text":"');
-                        let textVal = content;
-                        if (textIdx !== -1) {
-                            textVal = jsonStr.slice(textIdx + 8).replace(/"\s*\}\s*$/, '').replace(/\\n/g, '\n');
+                        // No "text" key (seen 2026-12-24): discard and retry, never save the raw reply.
+                        if (textIdx === -1) {
+                            console.warn('  Broken JSON without a "text" field; discarding reply');
+                            return null;
                         }
+                        const textVal = jsonStr.slice(textIdx + 8).replace(/"\s*\]?\s*\}\s*$/, '').replace(/\\n/g, '\n');
                         
                         console.log('  Parsed via targeted regex (unescaped quotes in content)');
                         return { scores, reasoning, text: textVal };
@@ -1207,12 +1209,8 @@ IMPORTANT:
                     text: textVal
                 };
             } catch (e) {
-                console.warn('  JSON parse failed, using text fallback');
-                return {
-                    scores: [50, 50, 50],
-                    reasoning: ['Parse error', 'Parse error', 'Parse error'],
-                    text: content
-                };
+                console.warn(`  JSON parse failed (${e.message}); discarding reply`);
+                return null;
             }
         } else {
             // 다른 언어: 텍스트만 반환 (기존 scores 사용)
