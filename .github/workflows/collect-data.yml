@@ -6,6 +6,11 @@ on:
     # 04:30은 Dune 쿼리 완료 후 30분 뒤
     - cron: '30 4,16 * * *'
   workflow_dispatch:
+    inputs:
+      skip_commentary:
+        description: 'Data only (no paid AI commentary)'
+        type: boolean
+        default: false
     # 수동 실행 가능
 
 permissions:
@@ -39,6 +44,7 @@ jobs:
 
       - name: Run data collector
         env:
+          SKIP_COMMENTARY: ${{ inputs.skip_commentary || false }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
@@ -50,8 +56,6 @@ jobs:
           TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
         run: |
           echo "🚀 Starting ETHval data collection v7.4..."
-          echo "📊 Collecting 40 datasets (29 API + 11 Dune)"
-          echo "📌 Dune queries auto-refresh daily at 03:30-04:00 UTC"
           echo "🤖 AI commentary generation enabled"
           echo "🟠 CryptoQuant: Funding Rate, Exchange Reserve, Open Interest"
           node scripts/data-collector.js

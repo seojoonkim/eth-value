@@ -9,6 +9,7 @@
 
 const { createClient } = require('@supabase/supabase-js');
 const fallbackSources = require('./fallback-sources.js');
+const freeL1 = require('./free-l1-sources.js');
 const { normalizeParagraphs } = require('./commentary-format.js');
 const extraSources = require('./extra-sources.js');
 const { runDuneSQL } = require('./dune-l2-recent.js');
@@ -681,9 +682,10 @@ function checkAndRemoveIncomplete(records, valueField) {
                 }
                 
                 // 미취합 데이터 제외 (화면과 동일 로직)
-                let cleanedRecent = recent;
+                // NULL = not collected that day (e.g. blob fees after Dune stopped); never quote it as a value.
+                let cleanedRecent = valueField ? recent.filter(r => r[valueField] != null) : recent;
                 if (valueField) {
-                    cleanedRecent = checkAndRemoveIncomplete(recent, valueField);
+                    cleanedRecent = checkAndRemoveIncomplete(cleanedRecent, valueField);
                 }
                 // Match the card math so the commentary quotes the same numbers (2026-10-15: card NVT -4.8% 90D
                 // vs commentary "fell 48%" from raw daily NVT; card staking 33.32M vs commentary 34.71M).
@@ -728,6 +730,15 @@ function checkAndRemoveIncomplete(records, valueField) {
         }
     }
     
+    // A series that stopped (Dune-only metrics) must not be described as today's market.
+    for (const [k, m] of Object.entries(metricsData)) {
+        const d = m?.latest?.date;
+        if (!d || Date.now() - Date.parse(d) > 14 * 864e5) {
+            console.log(`  ⏭️ commentary: ${k} left out (data ends ${d || 'unknown'})`);
+            delete metricsData[k];
+        }
+    }
+
     // Also get current ETH price
     try {
         const { data: priceData } = await supabase
@@ -1628,81 +1639,24 @@ async function fillEthVolumeFromCoinGecko() {
 }
 
 // ============================================================
-// 1. ETH Price (Dune API - 안정적)
+// 1. ETH Price (Coinbase)
 // ============================================================
 async function collect_eth_price() {
-    if (!DUNE_API_KEY) {
-        return result.skip('No Dune API key');
-    }
-    
+    // Coinbase daily candles (median 0.05% from the old Dune closes). Complete UTC days after Dune's last full day.
+    const today = freeL1.isoDay(Date.now());
+    const { data: last } = await supabase.from('historical_eth_price').select('date').order('date', { ascending: false }).limit(1);
+    const lastDate = last?.[0]?.date || freeL1.LAST_DUNE_DAY;
+    const first = freeL1.isoDay(Date.parse(freeL1.LAST_DUNE_DAY) + 864e5);
+    const recent = freeL1.isoDay(Date.parse(lastDate) - 3 * 864e5);
+    const records = await freeL1.prices(recent > first ? recent : first, today);
+    if (!records.length) return result.fail('Coinbase returned no daily candles');
+    const saved = await upsertBatch('historical_eth_price', records);
     try {
-        // Dune API로 ETH 가격 데이터 가져오기
-        const response = await fetch(
-            `https://api.dune.com/api/v1/query/${DUNE_QUERIES.ETH_PRICE}/results?limit=1500`,
-            { headers: { 'X-Dune-API-Key': DUNE_API_KEY } }
-        );
-        
-        if (!response.ok) {
-            throw new Error(`Dune API error: ${response.status}`);
-        }
-        
-        const data = await response.json();
-        
-        if (!data?.result?.rows || data.result.rows.length === 0) {
-            throw new Error('No data from Dune');
-        }
-        
-        const records = data.result.rows.map(row => {
-            // Parse date and create timestamp
-            const dateStr = typeof row.date === 'string' ? row.date.split(' ')[0] : row.date;
-            const timestamp = new Date(dateStr).getTime();
-            
-            return {
-                date: dateStr,
-                timestamp: timestamp,
-                open: parseFloat(row.open) || parseFloat(row.avg_price),
-                high: parseFloat(row.high) || parseFloat(row.avg_price),
-                low: parseFloat(row.low) || parseFloat(row.avg_price),
-                close: parseFloat(row.close) || parseFloat(row.avg_price)
-                // volume: Dune 쿼리에 없음 → 여기서 쓰지 않음 (예전엔 0으로 덮어써서 거래량이 매일 지워졌음).
-                // 거래량은 아래 fillEthVolumeFromCoinGecko()가 CoinGecko total_volumes로 채움.
-            };
-        });
-        
-        if (records.length > 100) {
-            const saved = await upsertBatch('historical_eth_price', records);
-            try {
-                const vol = await fillEthVolumeFromCoinGecko();
-                console.log(`  ETH volume (CoinGecko): ${vol} rows updated`);
-            } catch (e) {
-                console.error('  ⚠️ ETH volume (CoinGecko) skipped:', e.message);
-            }
-            try {
-                // 거래량 0은 실제 값이 아님(컬럼 기본값/예전 placeholder) → NULL로 통일해 '값 없음'과 구분
-                const { data: z, error: ze } = await supabase.from('historical_eth_price')
-                    .update({ volume: null }).eq('volume', 0).select('date');
-                if (ze) throw new Error(ze.message);
-                if (z?.length) console.log(`  ETH volume: ${z.length} placeholder 0 → NULL`);
-            } catch (e) {
-                console.error('  ⚠️ ETH volume zero→null skipped:', e.message);
-            }
-            return result.ok(saved);
-        }
-        
-        throw new Error('Insufficient data');
-    } catch (e) {
-        // 실패 시 기존 데이터 유지
-        const { data: existing } = await supabase
-            .from('historical_eth_price')
-            .select('date')
-            .order('date', { ascending: false })
-            .limit(1);
-        
-        if (existing?.length > 0) {
-            return result.skip(`Dune error: ${e.message}`);
-        }
-        return result.fail(e.message);
-    }
+        console.log(`  ETH volume (CoinGecko): ${await fillEthVolumeFromCoinGecko()} rows updated`);
+        const { error } = await supabase.from('historical_eth_price').update({ volume: null }).eq('volume', 0).select('date');
+        if (error) throw new Error(error.message);
+    } catch (e) { console.error('  ⚠️ ETH volume skipped:', e.message); }
+    return saved === records.length ? result.ok(saved) : result.fail(`saved ${saved}/${records.length} rows`);
 }
 
 // ============================================================
@@ -1882,107 +1836,6 @@ async function collect_staking() {
 // ============================================================
 // 6. Gas & Burn (Etherscan API for gas utilization)
 // ============================================================
-async function collect_gas_burn() {
-    
-    const ETHERSCAN_API_KEY = process.env.ETHERSCAN_API_KEY;
-    
-    // 1. 먼저 기존 데이터에서 마지막 날짜 확인
-    const { data: existing } = await supabase.from('historical_gas_burn')
-        .select('date')
-        .order('date', { ascending: false })
-        .limit(1);
-    
-    const lastDate = existing?.[0]?.date || '2022-01-01';
-    const startDate = new Date(lastDate);
-    startDate.setDate(startDate.getDate() + 1);
-    const endDate = new Date();
-    endDate.setDate(endDate.getDate() - 1); // 어제까지
-    
-    if (startDate >= endDate) {
-        console.log('  ✅ Already up to date');
-        return result.skip('Already up to date');
-    }
-    
-    const startStr = startDate.toISOString().split('T')[0];
-    const endStr = endDate.toISOString().split('T')[0];
-    console.log(`  📅 Fetching ${startStr} to ${endStr}`);
-    
-    // 2. Etherscan API로 Gas Utilization 가져오기
-    let gasUtilData = [];
-    let gasPriceData = [];
-    if (ETHERSCAN_API_KEY) {
-        // Gas Utilization
-        const utilUrl = `https://api.etherscan.io/api?module=stats&action=dailynetutilization&startdate=${startStr}&enddate=${endStr}&sort=asc&apikey=${ETHERSCAN_API_KEY}`;
-        const utilRes = await fetchJSON(utilUrl);
-        if (utilRes?.status === '1' && utilRes.result) {
-            gasUtilData = utilRes.result;
-            console.log(`  📊 Got ${gasUtilData.length} days of gas utilization from Etherscan`);
-        }
-        
-        // Daily Average Gas Price (Wei -> Gwei)
-        await sleep(250); // Rate limit
-        const gasPriceUrl = `https://api.etherscan.io/api?module=stats&action=dailyavggasprice&startdate=${startStr}&enddate=${endStr}&sort=asc&apikey=${ETHERSCAN_API_KEY}`;
-        const gasPriceRes = await fetchJSON(gasPriceUrl);
-        if (gasPriceRes?.status === '1' && gasPriceRes.result) {
-            gasPriceData = gasPriceRes.result;
-            console.log(`  ⛽ Got ${gasPriceData.length} days of gas price from Etherscan`);
-        }
-    } else {
-        console.log('  ⚠️ ETHERSCAN_API_KEY not set, skipping gas data');
-    }
-    
-    // 3. fees/price 데이터로 ETH burnt 계산
-    const { data: fees } = await supabase.from('historical_protocol_fees').select('date, fees').order('date');
-    const { data: prices } = await supabase.from('historical_eth_price').select('date, close').order('date');
-    if (!fees || !prices) return 0;
-    
-    const priceMap = new Map();
-    prices.forEach(p => priceMap.set(p.date, parseFloat(p.close)));
-    
-    const gasUtilMap = new Map();
-    gasUtilData.forEach(d => {
-        gasUtilMap.set(d.UTCDate, parseFloat(d.networkUtilization) * 100);
-    });
-    
-    const gasPriceMap = new Map();
-    gasPriceData.forEach(d => {
-        // gasPrice is in Wei, convert to Gwei (1 Gwei = 1e9 Wei)
-        const gasPriceWei = parseFloat(d.avgGasPrice_Wei || 0);
-        const gasPriceGwei = gasPriceWei / 1e9;
-        if (gasPriceGwei > 0 && gasPriceGwei < 1000) {
-            gasPriceMap.set(d.UTCDate, parseFloat(gasPriceGwei.toFixed(2)));
-        }
-    });
-    
-    const records = [];
-    for (const f of fees) {
-        if (f.date < startStr || f.date > endStr) continue;
-        
-        const price = priceMap.get(f.date);
-        if (!price || !f.fees) continue;
-        
-        const burn = (f.fees * 0.80) / price;
-        if (burn >= 50 && burn <= 50000) {
-            records.push({
-                date: f.date,
-                eth_burnt: parseFloat(burn.toFixed(2)),
-                avg_gas_price_gwei: gasPriceMap.get(f.date) || null,
-                gas_utilization: gasUtilMap.get(f.date) || null,
-                transaction_count: null,
-                source: gasPriceMap.has(f.date) ? 'etherscan' : 'calculated'
-            });
-        }
-    }
-    
-    if (records.length === 0) {
-        console.log('  ✅ Already up to date');
-        return result.skip('No new data needed');
-    }
-    
-    console.log(`  📦 Saving ${records.length} records (${gasPriceMap.size} with gas price)`);
-    const saved = await upsertBatch('historical_gas_burn', records);
-    return result.ok(saved);
-}
 
 // ============================================================
 // 7. Active Addresses (Etherscan or estimate)
@@ -2308,52 +2161,40 @@ async function collect_stablecoins_eth() {
 // 13. ETH/BTC Ratio (Dune API - 안정적)
 // ============================================================
 async function collect_eth_btc() {
-    if (!DUNE_API_KEY) {
-        return result.skip('No Dune API key');
-    }
-    
-    try {
-        // Dune API로 ETH/BTC 비율 데이터 가져오기
-        const response = await fetch(
-            `https://api.dune.com/api/v1/query/${DUNE_QUERIES.ETH_BTC_RATIO}/results?limit=1500`,
-            { headers: { 'X-Dune-API-Key': DUNE_API_KEY } }
-        );
-        
-        if (!response.ok) {
-            throw new Error(`Dune API error: ${response.status}`);
-        }
-        
-        const data = await response.json();
-        
-        if (!data?.result?.rows || data.result.rows.length === 0) {
-            throw new Error('No data from Dune');
-        }
-        
-        const records = data.result.rows.map(row => ({
-            date: row.date,
-            ratio: parseFloat(row.ratio),
-            source: 'dune'
-        }));
-        
-        if (records.length > 100) {
-            const saved = await upsertBatch('historical_eth_btc', records);
-            return result.ok(saved);
-        }
-        
-        throw new Error('Insufficient data');
-    } catch (e) {
-        // 실패 시 기존 데이터 유지
-        const { data: existing } = await supabase
-            .from('historical_eth_btc')
-            .select('date')
-            .order('date', { ascending: false })
-            .limit(1);
-        
-        if (existing?.length > 0) {
-            return result.skip(`Dune error: ${e.message}`);
-        }
-        return result.fail(e.message);
-    }
+    // Ratio of Coinbase hourly-mean prices (median 0.10% from the old Dune ratio). Complete UTC days only.
+    const today = freeL1.isoDay(Date.now());
+    const { data: last } = await supabase.from('historical_eth_btc').select('date').order('date', { ascending: false }).limit(1);
+    const first = freeL1.isoDay(Date.parse(freeL1.LAST_DUNE_DAY) + 864e5);
+    const recent = freeL1.isoDay(Date.parse(last?.[0]?.date || freeL1.LAST_DUNE_DAY) - 3 * 864e5);
+    const from = recent > first ? recent : first;
+    const eth = await freeL1.hourlyMeans('ETH-USD', from, today), btc = await freeL1.hourlyMeans('BTC-USD', from, today);
+    const records = [...eth].filter(([d]) => btc.get(d) > 0).map(([date, v]) => ({ date, ratio: +(v / btc.get(date)).toFixed(6), source: 'coinbase' }));
+    if (!records.length) return result.fail('Coinbase returned no hourly candles');
+    const saved = await upsertBatch('historical_eth_btc', records);
+    return saved === records.length ? result.ok(saved) : result.fail(`saved ${saved}/${records.length} rows`);
+}
+
+// Burn, gas, whales, new addresses, stablecoin volume, ETH transfers, NVT, MVRV, blob count
+async function collect_free_l1() {
+    const r = await freeL1.fillL1(supabase);
+    const lag = Math.floor((Date.now() - Date.parse(r.last)) / 864e5);
+    if (!r.error) return r.saved ? result.ok(r.saved) : result.skip();
+    // The dataset publishes a day some hours after it ends, so being one day behind is normal.
+    return lag <= 2 ? result.warn(r.saved, r.error) : result.fail(`stopped at ${r.last}: ${r.error}`);
+}
+
+// Metrics that only Dune provides. Skip the API when the table already has yesterday, and stop at one call when
+// the account has no credits (HTTP 402/403) instead of failing every query twice a day.
+async function duneOnly(table, field, collector, blocked) {
+    const { data } = await supabase.from(table).select('date').gt(field, 0).order('date', { ascending: false }).limit(1);
+    const last = data?.[0]?.date || 'none';
+    if (last >= freeL1.isoDay(Date.now() - 864e5)) return result.skip();
+    if (blocked) return result.warn(0, `${blocked}; data ends ${last}`);
+    return collector();
+}
+async function duneBlocked() {
+    const res = await fetch(`https://api.dune.com/api/v1/query/${DUNE_QUERIES.BRIDGE_TOTAL_VOLUME}/results?limit=1`, { headers: { 'X-Dune-API-Key': DUNE_API_KEY } });
+    return res.status === 402 || res.status === 403 ? `Dune HTTP ${res.status} (no credits)` : null;
 }
 
 // CryptoQuant: direct API with the repo key first. The Cloudflare proxy started answering {"ok":true}
@@ -2562,15 +2403,6 @@ async function collect_open_interest() {
 // ============================================================
 // 17. Blob Data (beaconcha.in)
 // ============================================================
-async function collect_blob_data() {
-    // Limited API access - using existing or estimate
-    const { data: existing } = await supabase.from('historical_blob_data').select('*').order('date', { ascending: false }).limit(1);
-    if (existing && existing.length > 0) {
-        console.log('  ✓ Using existing data');
-        return result.skip('Dune provides this');
-    }
-    return result.fail('No public API');
-}
 
 // ============================================================
 // 18. Lending TVL (DefiLlama)
@@ -2628,108 +2460,6 @@ async function collect_volatility() {
 // 20. NVT Ratio (from L1 Total Volume Dune query)
 // NVT = Market Cap / Daily On-chain Volume
 // ============================================================
-async function collect_nvt() {
-    if (!DUNE_API_KEY) {
-        console.log('  ⚠️ No Dune API key for NVT');
-        return 0;
-    }
-    
-    // Get ETH prices first
-    const { data: prices } = await supabase.from('historical_eth_price')
-        .select('date, close')
-        .order('date', { ascending: false })
-        .limit(1100);
-    
-    if (!prices || prices.length === 0) {
-        console.log('  ❌ No price data available');
-        return 0;
-    }
-    
-    const priceMap = new Map(prices.map(p => [p.date, parseFloat(p.close)]));
-    const ETH_SUPPLY = 120400000;
-    
-    try {
-        console.log('  📡 Fetching L1 Total Volume from Dune...');
-        
-        // Paginate through all results
-        let allRows = [];
-        let offset = 0;
-        const pageSize = 1000;
-        
-        while (true) {
-            const response = await fetch(`https://api.dune.com/api/v1/query/${DUNE_QUERIES.L1_TOTAL_VOLUME}/results?limit=${pageSize}&offset=${offset}`, {
-                headers: { 'X-Dune-API-Key': DUNE_API_KEY }
-            });
-            
-            if (!response.ok) break;
-            
-            const data = await response.json();
-            const rows = data.result?.rows || [];
-            
-            if (rows.length === 0) break;
-            
-            allRows = allRows.concat(rows);
-            console.log(`  📊 Fetched ${rows.length} rows (total: ${allRows.length})`);
-            
-            if (rows.length < pageSize) break;
-            offset += pageSize;
-        }
-        
-        if (allRows.length === 0) {
-            console.log('  ⚠️ No data from Dune');
-            return 0;
-        }
-        
-        const records = [];
-        for (const row of allRows) {
-            let dateStr = row.date;
-            if (typeof dateStr === 'string' && dateStr.includes(' ')) {
-                dateStr = dateStr.split(' ')[0];
-            }
-            
-            const price = priceMap.get(dateStr);
-            if (!price) continue;
-            
-            // Use eth_volume_usd (native ETH transfers only) for proper NVT calculation
-            // NVT should use native coin volume, not all token transfers
-            const txVolumeUsd = parseFloat(row.eth_volume_usd) || 0;
-            if (txVolumeUsd <= 0) continue;
-            
-            const mcap = price * ETH_SUPPLY;
-            const nvt = mcap / txVolumeUsd;
-            
-            if (nvt > 0 && nvt < 500) {
-                records.push({
-                    date: dateStr,
-                    timestamp: new Date(dateStr).getTime(),
-                    nvt_ratio: parseFloat(nvt.toFixed(2)),
-                    market_cap: parseFloat(mcap.toFixed(2)),
-                    tx_volume_usd: parseFloat(txVolumeUsd.toFixed(2)),
-                    source: 'dune'
-                });
-            }
-        }
-        
-        // Sort by date descending and filter incomplete data
-        records.sort((a, b) => b.date.localeCompare(a.date));
-        
-        if (records.length >= 8) {
-            const latestVol = records[0].tx_volume_usd;
-            const prev7Avg = records.slice(1, 8).reduce((sum, r) => sum + r.tx_volume_usd, 0) / 7;
-            if (prev7Avg > 0 && latestVol < prev7Avg * 0.3) {
-                console.log(`  ⚠️ Excluding incomplete: ${records[0].date}`);
-                records.shift();
-            }
-        }
-        
-        console.log(`  📦 ${records.length} NVT records from Dune`);
-        return await upsertBatch('historical_nvt', records);
-        
-    } catch (e) {
-        console.log(`  ❌ Dune error: ${e.message}`);
-        return 0;
-    }
-}
 
 // ============================================================
 // 21. Transactions (DefiLlama)
@@ -2945,44 +2675,8 @@ async function collect_dune_blob() {
 // Query 6350858 is no longer needed
 
 // 32. Active Addresses L1 (Dune)
-async function collect_dune_active_addr() {
-    // Disabled: Coin Metrics AdrActCnt (collect_active_addresses) is the single source for L1 active addresses.
-    // This Dune query uses a different definition (~30% lower) and wrote today's partial count, so running both
-    // overwrote real Coin Metrics days with a mismatched series.
-    return result.skip('disabled: Coin Metrics is the source of record');
-}
 
 // 33. L2 Active Addresses (Dune)
-async function collect_dune_l2_addr() {
-    if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return result.skip('No API key'); }
-    
-    const rows = await fetchDuneResults(DUNE_QUERIES.L2_ACTIVE_ADDR, 10000);
-    if (!rows) {
-        console.log('  ⚠️ Query returned null - check query ID: ' + DUNE_QUERIES.L2_ACTIVE_ADDR);
-        return result.warn(0, 'Query failed');
-    }
-    if (rows.length === 0) {
-        console.log('  ⚠️ Query returned empty - check if scheduled');
-        return result.warn(0, 'No data from Dune');
-    }
-    
-    const records = rows.map(r => {
-        let dateStr = r.block_date || r.date || '';
-        if (dateStr.includes(' ')) dateStr = dateStr.split(' ')[0];
-        if (dateStr.includes('T')) dateStr = dateStr.split('T')[0];
-        return {
-            date: dateStr,
-            chain: r.chain || r.l2_name || 'unknown',
-            active_addresses: parseInt(r.active_addresses || r.unique_addresses || 0),
-            source: 'dune'
-        };
-    }).filter(r => r.date && r.active_addresses > 0);
-    
-    console.log(`  ✓ ${records.length} records`);
-    if (records.length > 0) console.log(`  📅 Latest: ${records[0].date}`);
-    const saved = await upsertBatch('historical_l2_addresses', records, 'date,chain');
-    return result.ok(saved);
-}
 
 // 34. L2 ETH Transfer (Dune) - ETH transfers only (excludes Mantle MNT)
 // REMOVED: collect_dune_l2_native_transfer
@@ -3245,182 +2939,14 @@ async function collect_daily_issuance() {
 }
 
 // 36. Whale Transactions (Dune)
-async function collect_dune_whale() {
-    if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return 0; }
-    
-    const rows = await fetchDuneResults(DUNE_QUERIES.WHALE_TX, 5000);
-    if (!rows || rows.length === 0) return 0;
-    
-    const records = rows.map(r => ({
-        date: r.block_date || r.date,
-        whale_tx_count: parseInt(r.whale_tx_count || r.tx_count || 0),
-        whale_volume_eth: parseFloat(r.whale_volume_eth || r.volume_eth || 0),
-        source: 'dune'
-    })).filter(r => r.date && r.whale_tx_count > 0);
-    
-    console.log(`  📊 Got ${records.length} records`);
-    return await upsertBatch('historical_whale_tx', records);
-}
 
 // 37. New Addresses (Dune)
-async function collect_dune_new_addr() {
-    if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return 0; }
-    
-    const rows = await fetchDuneResults(DUNE_QUERIES.NEW_ADDR, 5000);
-    if (!rows || rows.length === 0) return 0;
-    
-    const records = rows.map(r => ({
-        date: r.block_date || r.date,
-        new_addresses: parseInt(r.new_addresses || r.new_wallets || 0),
-        source: 'dune'
-    })).filter(r => r.date && r.new_addresses > 0);
-    
-    console.log(`  📊 Got ${records.length} records`);
-    return await upsertBatch('historical_new_addresses', records);
-}
 
 // 38. MVRV Ratio (Dune)
-async function collect_dune_mvrv() {
-    if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return result.skip('No API key'); }
-    
-    const rows = await fetchDuneResults(DUNE_QUERIES.MVRV, 5000);
-    if (!rows) {
-        console.log('  ⚠️ Query returned null');
-        return result.warn(0, 'Query failed');
-    }
-    if (rows.length === 0) {
-        console.log('  ⚠️ Query returned empty');
-        return result.warn(0, 'No data from Dune');
-    }
-    
-    // Dune 컬럼명: day, spot_price, estimated_realized_price, mvrv_proxy_pct
-    // mvrv_proxy_pct는 백분율로, 78 = "78% 프리미엄" = MVRV ratio 1.78
-    const records = rows.map(r => {
-        // 날짜 파싱: "2025-12-18 00:00:00" -> "2025-12-18"
-        let dateStr = r.day || r.block_date || r.date || '';
-        if (dateStr.includes(' ')) dateStr = dateStr.split(' ')[0];
-        if (dateStr.includes('T')) dateStr = dateStr.split('T')[0];
-        
-        // mvrv_proxy_pct: 78 = 78% 프리미엄 = 1.78 ratio (admin.html 방식)
-        const mvrvPct = parseFloat(r.mvrv_proxy_pct || 0);
-        const mvrvRatio = 1 + (mvrvPct / 100); // 78 -> 1.78
-        
-        return {
-            date: dateStr,
-            spot_price: parseFloat(r.spot_price || 0),
-            realized_price: parseFloat(r.estimated_realized_price || r.realized_price || 0),
-            mvrv_ratio: parseFloat(mvrvRatio.toFixed(4)),
-            mvrv_pct: mvrvPct,
-            source: 'dune'
-        };
-    }).filter(r => r.date && r.realized_price > 0);
-    
-    console.log(`  ✓ ${records.length} records`);
-    if (records.length > 0) {
-        console.log(`  📅 Latest: ${records[0].date} = ${records[0].mvrv_ratio}x (realized: $${records[0].realized_price.toFixed(2)})`);
-    }
-    const saved = await upsertBatch('historical_mvrv', records);
-    return result.ok(saved);
-}
 
 // 39. Stablecoin Volume (Dune)
-async function collect_dune_stablecoin_vol() {
-    if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return result.skip('No API key'); }
-    
-    const rows = await fetchDuneResults(DUNE_QUERIES.STABLECOIN_VOL, 5000);
-    if (!rows) {
-        console.log('  ⚠️ Query returned null');
-        return result.warn(0, 'Query failed');
-    }
-    if (rows.length === 0) {
-        console.log('  ⚠️ Query returned empty');
-        return result.warn(0, 'No data from Dune');
-    }
-    
-    // Dune 컬럼명: block_date, daily_volume_usd
-    const records = rows.map(r => {
-        // 날짜 파싱: "2025-12-18 00:00:00" -> "2025-12-18"
-        let dateStr = r.block_date || r.date || '';
-        if (dateStr.includes(' ')) dateStr = dateStr.split(' ')[0];
-        if (dateStr.includes('T')) dateStr = dateStr.split('T')[0];
-        
-        return {
-            date: dateStr,
-            daily_volume: parseFloat(r.daily_volume_usd || r.daily_volume || r.volume || 0)
-        };
-    }).filter(r => r.date && r.daily_volume > 0);
-    
-    console.log(`  ✓ ${records.length} records`);
-    if (records.length > 0) {
-        console.log(`  📅 Latest: ${records[0].date} = $${(records[0].daily_volume / 1e9).toFixed(2)}B`);
-    }
-    const saved = await upsertBatch('historical_stablecoin_volume', records);
-    return result.ok(saved);
-}
 
 // 40. Gas Price (Dune) - Daily average gas price
-async function collect_dune_gas_price() {
-    if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return 0; }
-    if (DUNE_QUERIES.GAS_PRICE === 0) { 
-        console.log('  ⏭️ Skipped - Query ID not set'); 
-        return 0; 
-    }
-    
-    const rows = await fetchDuneResults(DUNE_QUERIES.GAS_PRICE, 5000);
-    if (!rows || rows.length === 0) return 0;
-    
-    // Update historical_gas_burn table with gas price, eth_burnt, fees_usd data
-    const records = rows.map(r => {
-        // Parse date: "2025-12-14 00:00" or "2025-12-14T00:00:00" -> "2025-12-14"
-        let dateStr = r.block_date || r.date || '';
-        if (dateStr.includes(' ')) {
-            dateStr = dateStr.split(' ')[0];
-        } else if (dateStr.includes('T')) {
-            dateStr = dateStr.split('T')[0];
-        }
-        
-        return {
-            date: dateStr,
-            avg_gas_price_gwei: parseFloat(r.avg_gas_price_gwei || r.gas_price_gwei || r.avg_gas_price || 0),
-            eth_burnt: parseFloat(r.eth_burnt || 0),
-            gas_utilization: parseFloat(r.gas_utilization || r.utilization || 0),
-            transaction_count: parseInt(r.tx_count || r.transaction_count || 0),
-            fees_usd: parseFloat(r.fees_usd || 0)
-        };
-    }).filter(r => r.date && r.avg_gas_price_gwei > 0);
-    
-    console.log(`  📊 Got ${records.length} records with gas price`);
-    if (records.length > 0) {
-        console.log(`  📅 Date range: ${records[records.length-1].date} to ${records[0].date}`);
-        console.log(`  ⛽ Sample: ${records[0].date} = ${records[0].avg_gas_price_gwei.toFixed(2)} Gwei, ${records[0].eth_burnt.toFixed(2)} ETH burnt, $${(records[0].fees_usd/1000).toFixed(1)}K fees`);
-    }
-
-    // Upsert records to historical_gas_burn (insert if not exists, update if exists)
-    let updated = 0;
-    for (const record of records) {
-        const upsertData = {
-            date: record.date,
-            avg_gas_price_gwei: record.avg_gas_price_gwei,
-            eth_burnt: record.eth_burnt,
-            fees_usd: record.fees_usd
-        };
-        if (record.gas_utilization > 0) {
-            upsertData.gas_utilization = record.gas_utilization;
-        }
-        if (record.transaction_count > 0) {
-            upsertData.transaction_count = record.transaction_count;
-        }
-
-        const { error } = await supabase
-            .from('historical_gas_burn')
-            .upsert(upsertData, { onConflict: 'date' });
-
-        if (!error) updated++;
-    }
-
-    console.log(`  ✅ Upserted ${updated} records in historical_gas_burn`);
-    return updated;
-}
 
 // ============================================================
 // Main
@@ -3495,6 +3021,7 @@ async function main() {
     results.eth_btc = await runCollector('ETH/BTC Ratio', collect_eth_btc, 12, 38); await sleep(500);
     results.eth_dominance = await runCollector('ETH Dominance', collect_eth_dominance, 13, 38); await sleep(500);
     results.global_mcap = await runCollector('Global MCap', collect_global_mcap, 14, 38);
+    results.free_l1 = await runCollector('L1 activity (public data)', collect_free_l1, 15, 38);
     
     console.log(`  ✓ Price APIs: ${((Date.now() - priceStart) / 1000).toFixed(1)}s`);
     
@@ -3510,25 +3037,21 @@ async function main() {
         collect_fear_greed(),
         collect_eth_supply(),
         collect_volatility(),
-        collect_nvt(),
         collect_transactions(),
         collect_l2_transactions(),
         collect_l2_addresses(),
         collect_funding_rate(),
         collect_exchange_reserve(),
         collect_open_interest(),
-        collect_blob_data(),
         collect_active_addresses(),
-        collect_gas_burn(),
         collect_l2_stablecoin_supply(),
-        collect_l2_stablecoin_volume(),
         collect_us10y(),
         collect_dxy(),
         collect_chain_fees(),
         collect_chain_mcap()
     ]);
     
-    const phase3Names = ['stablecoins', 'stablecoins_eth', 'fear_greed', 'eth_supply', 'volatility', 'nvt', 'transactions', 'l2_transactions', 'l2_addresses', 'funding_rate', 'exchange_reserve', 'open_interest', 'blob_data', 'active_addresses', 'gas_burn', 'l2_stablecoin_supply', 'l2_stablecoin_volume', 'us10y', 'dxy', 'chain_fees', 'chain_mcap'];
+    const phase3Names = ['stablecoins', 'stablecoins_eth', 'fear_greed', 'eth_supply', 'volatility', 'transactions', 'l2_transactions', 'l2_addresses', 'funding_rate', 'exchange_reserve', 'open_interest', 'active_addresses', 'l2_stablecoin_supply', 'us10y', 'dxy', 'chain_fees', 'chain_mcap'];
     phase3Results.forEach((res, i) => {
         results[phase3Names[i]] = wrapResult(res);
         const r = results[phase3Names[i]];
@@ -3545,23 +3068,19 @@ async function main() {
     const duneStart = Date.now();
     
     if (DUNE_API_KEY) {
-        const duneResults = await Promise.all([
-            collect_dune_blob(),
-            collect_dune_active_addr(),
-            collect_dune_l2_addr(),
-            collect_dune_bridge(),
-            collect_dune_l2_dex_volume(),
-            collect_dune_bridge_total_volume(),
-            collect_dune_l1_total_volume(),
-            collect_dune_l2_total_volume(),
-            collect_dune_whale(),
-            collect_dune_new_addr(),
-            collect_dune_mvrv(),
-            collect_dune_stablecoin_vol(),
-            collect_dune_gas_price()
-        ]);
-
-        const duneNames = ['dune_blob', 'dune_active_addr', 'dune_l2_addr', 'dune_bridge', 'dune_l2_dex_volume', 'dune_bridge_total_volume', 'dune_l1_total_volume', 'dune_l2_total_volume', 'dune_whale', 'dune_new_addr', 'dune_mvrv', 'dune_stablecoin_vol', 'dune_gas_price'];
+        const blocked = await duneBlocked().catch(e => `Dune unreachable (${e.message})`);
+        const duneJobs = {
+            dune_blob_fees: ['historical_blob_data', 'blob_fee_eth', collect_dune_blob],
+            dune_bridge: ['historical_bridge_volume', 'bridge_volume_eth', collect_dune_bridge],
+            dune_l2_dex_volume: ['historical_l2_dex_volume', 'dex_volume_usd', collect_dune_l2_dex_volume],
+            dune_bridge_total_volume: ['historical_bridge_total_volume', 'bridge_volume_usd', collect_dune_bridge_total_volume],
+            dune_l1_total_volume: ['historical_l1_total_volume', 'total_volume_usd', collect_dune_l1_total_volume],
+            dune_l2_total_volume: ['historical_l2_total_volume', 'total_volume_usd', collect_dune_l2_total_volume],
+            dune_l2_stablecoin_volume: ['historical_l2_stablecoin_volume', 'total_volume', collect_l2_stablecoin_volume],
+        };
+        const duneNames = Object.keys(duneJobs);
+        const duneResults = await Promise.all(Object.values(duneJobs).map(([t, f, fn]) =>
+            duneOnly(t, f, fn, blocked).catch(e => result.fail(e.message))));
         duneResults.forEach((res, i) => {
             results[duneNames[i]] = wrapResult(res, true);
             const r = results[duneNames[i]];
@@ -3637,10 +3156,11 @@ async function main() {
     // ============================================================
     // AI Daily Commentary Generation
     // ============================================================
-    const commentaryResults = await generateAllCommentaries();
+    const skipCommentary = process.env.SKIP_COMMENTARY === 'true';   // data-only manual run, no paid LLM calls
+    const commentaryResults = skipCommentary ? { success: 0, failed: 0 } : await generateAllCommentaries();
 
     // 🚨 Commentary 실패 알림 (절반 이상 실패 시 Telegram 전송)
-    if (commentaryResults.success < 4) {
+    if (!skipCommentary && commentaryResults.success < 4) {
         const today = new Date().toISOString().split('T')[0];
         const alertMsg =
             `🚨 <b>ETHval Commentary 생성 실패</b>\n\n` +
@@ -3681,6 +3201,9 @@ async function main() {
     }
     
     console.log('\n' + '='.repeat(60));
+    // A run that cannot store the core daily data must not look green.
+    const coreFailed = ['eth_price', 'eth_btc', 'free_l1'].filter(k => results[k]?.status === 'fail');
+    if (coreFailed.length) { console.error(`::error::Core data failed: ${coreFailed.map(k => `${k} (${results[k].msg})`).join(', ')}`); process.exitCode = 1; }
     console.log('🏁 COLLECTION COMPLETE');
     console.log(`⏱️ Total duration: ${duration} seconds`);
     console.log(`🤖 AI Commentary: ${commentaryResults.success}/7 generated`);

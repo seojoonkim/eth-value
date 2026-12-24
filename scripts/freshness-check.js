@@ -21,9 +21,13 @@ const TABLES = {
     historical_funding_rate: 3,
     historical_exchange_reserve: 4,
     historical_open_interest: 3,
-    historical_l2_total_volume: 4,
-    historical_l2_dex_volume: 4,
-    historical_whale_tx: 3,
+    historical_eth_btc: 3,
+    historical_gas_burn: 4,
+    historical_mvrv: 4,
+    historical_nvt: 4,
+    historical_new_addresses: 4,
+    historical_stablecoin_volume: 4,
+    historical_whale_tx: 4,
     historical_eth_supply: 4,
     historical_active_addresses: 4,
     historical_l2_addresses: 4,
@@ -34,8 +38,17 @@ const TABLES = {
     historical_chain_mcap: 4,     // CoinGecko 00:00 UTC snapshots
     historical_us10y: 6,          // business days only; FRED posts D-1 (weekend + US holiday ≤ 4d)
     historical_l2_stablecoin_daily: 4,
-    historical_l2_stablecoin_volume: 4,
     daily_commentary: 2,
+};
+
+// Dune-only metrics (2026-12-24): the Dune account has no credits and no free source matches their definition.
+// Reported, not failed, so a new breakage stays visible. The page shows the end date on these cards.
+// When Dune is paid again, move them back into TABLES / CHAIN_TABLES.
+const PAUSED = {
+    historical_blob_data: 'blob_fee_eth', historical_l1_total_volume: 'total_volume_usd',
+    historical_l2_total_volume: 'total_volume_usd', historical_l2_dex_volume: 'dex_volume_usd',
+    historical_l2_stablecoin_volume: 'total_volume', historical_bridge_volume: 'bridge_volume_eth',
+    historical_bridge_total_volume: 'bridge_volume_usd',
 };
 
 // Multi-chain tables: every listed chain must be current, not just the newest row.
@@ -43,8 +56,6 @@ const TABLES = {
 const CHAIN_TABLES = {
     historical_chain_fees: { col: 'chain', maxAge: 4, chains: ['ethereum', 'solana', 'bitcoin'] },
     historical_chain_mcap: { col: 'chain', maxAge: 4, chains: ['ethereum', 'solana', 'bitcoin'] },
-    historical_l2_stablecoin_volume: { col: 'chain', maxAge: 4, chains: ['arbitrum', 'base', 'optimism', 'polygon', 'zksync', 'linea', 'scroll'] },
-    historical_l2_total_volume: { col: 'chain', maxAge: 4, chains: ['Arbitrum', 'Base', 'Optimism', 'zkSync Era', 'Scroll', 'Linea', 'Mantle'] },
 };
 
 (async () => {
@@ -71,6 +82,11 @@ const CHAIN_TABLES = {
         } catch (e) { console.log(`SKIP  ${t} (${e.message})`); }
     }
     console.log(bad ? `FAIL: ${bad} stale, synthetic or mixed-source table(s)` : 'PASS');
+    for (const [t, f] of Object.entries(PAUSED)) {
+        const r = await fetch(`${url}/rest/v1/${t}?select=date&${f}=gt.0&order=date.desc&limit=1`, { headers: H }).catch(() => null);
+        const [row] = r?.ok ? await r.json() : [];
+        console.log(`PAUSE ${t}.${f} ends ${row?.date || 'unknown'} (Dune only)`);
+    }
     // Per-chain lag: a table's newest row can be fresh while one chain is months behind (seen 2026-10:
     // L2 stablecoin volume — Polygon stuck at 2026-03, Arbitrum at 2026-08 — the chart total silently dropped).
     for (const [t, { col, chains, maxAge }] of Object.entries(CHAIN_TABLES)) {
