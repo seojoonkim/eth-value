@@ -3115,4 +3115,5 @@ async function main() {
     console.log('='.repeat(60));
 }
 
-main().catch(e => { console.error('Fatal:', e); process.exit(1); });
+// Exit explicitly: a remote read that hung past its time limit would keep the process alive.
+main().then(() => process.exit(), e => { console.error('Fatal:', e); process.exit(1); });

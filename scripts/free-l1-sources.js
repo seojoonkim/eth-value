@@ -107,12 +107,36 @@ async function blobCount(lo, hi) {
     return Math.round(ratioSum * maxBlobs);
 }
 
-async function openDuck() {
+// A remote read can hang without an error (2026-12-24: one query held the collector for 40 minutes), so each query
+// has a time limit. After a timeout the old connection may still be stuck: retry once on a new one.
+async function openDuck({ limitMs = 4 * 60000 } = {}) {
     const { DuckDBInstance } = require('@duckdb/node-api');
-    const con = await (await DuckDBInstance.create(':memory:')).connect();
-    await con.run("INSTALL httpfs; LOAD httpfs; SET s3_region='us-east-2';");
+    const connect = async () => {
+        const con = await (await DuckDBInstance.create(':memory:')).connect();
+        await con.run("INSTALL httpfs; LOAD httpfs; SET s3_region='us-east-2';");
+        return con;
+    };
+    let con = await connect();
+    const attempt = async (sql) => {
+        let timer;
+        const limit = new Promise((_, reject) => {
+            timer = setTimeout(() => {
+                con.interrupt();
+                reject(Object.assign(new Error(`query time limit ${Math.round(limitMs / 1000)}s`), { timedOut: true }));
+            }, limitMs);
+        });
+        const read = con.runAndReadAll(sql);
+        read.catch(() => {});   // the interrupted read rejects later, after the race is over
+        try { return await Promise.race([read, limit]); } finally { clearTimeout(timer); }
+    };
     return async (sql) => {
-        const [row] = (await con.runAndReadAll(sql)).getRowObjects();
+        let res;
+        try { res = await attempt(sql); } catch (e) {
+            if (!e.timedOut) throw e;
+            con = await connect();
+            res = await attempt(sql);
+        }
+        const [row] = res.getRowObjects();
         return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v === null ? null : Number(v)]));
     };
 }
