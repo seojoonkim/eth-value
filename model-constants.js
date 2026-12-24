@@ -19,7 +19,7 @@
   //   2. after committing, replace 'pending' with that commit's short sha in a follow-up commit, then push.
   //   One entry per commit that changed a value; date = that commit's date.
   var CHANGELOG = [
-    { date: '2025-12-28', commit: '7455368',
+    { date: '2025-12-24', commit: '453c088',
       values: { TVL_MULTIPLE: 7, L2_WEIGHT: 2, L2_MULTIPLE: 6, PS_RATIO: 25, DISCOUNT_RATE: 0.09, GROWTH_RATE: 0.03,
                 RISK_FREE_RATE: 4.5, RISK_PREMIUM: 1.5, STABLES_RATIO: 0.28, LOST_ETH_PCT: 0.03, ETH_VELOCITY: 6,
                 ECOSYSTEM_VELOCITY: 150, METCALFE_COEF: 2, METCALFE_EXP: 1.5 },

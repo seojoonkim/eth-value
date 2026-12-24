@@ -2625,7 +2625,8 @@
         }
 
         .metric-footer span { color: var(--text-muted); }
-        .metric-footer .data-end { color: var(--text-secondary); font-weight: var(--weight-medium); white-space: nowrap; }
+        .metric-footer .data-end, .metric-footer .spike-note { color: var(--text-secondary); font-weight: var(--weight-medium); white-space: nowrap; }
+        .metric-footer .spike-note { width: 100%; white-space: normal; }
         .metric-footer .change { font-family: var(--font-mono); font-weight: var(--weight-medium); }
         .metric-footer .change.up { color: var(--green); }
         .metric-footer .change.down { color: var(--red); }
@@ -21005,6 +21006,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'desc.realizedPrice': "Volume-weighted average price of all ETH transfers since 2016. Represents aggregate cost basis of all holders.",
                 'metric.mvrvRatio': "MVRV Ratio",
                 'data.end': 'Data through {d}',
+                'chart.spike': '{d}: {v}, above the chart range',
                 'desc.mvrvRatio': "Market Value to Realized Value. Realized Price from Dune and, since 2026-11-11, public chain data (VWAP of all ETH transfers since 2016). >3x = overheated, <1x = undervalued.",
                 'metric.newAddresses': "New Addresses (Daily)",
                 'metric.feargreed': "Fear & Greed",
@@ -21511,6 +21513,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'desc.realizedPrice': "2016년 이후 모든 ETH 이동의 거래량 가중 평균 가격. 전체 보유자의 평균 취득 비용을 나타냅니다.",
                 'metric.mvrvRatio': "MVRV 비율",
                 'data.end': '{d}까지의 데이터',
+                'chart.spike': '{d}: {v}, 차트 범위 초과',
                 'desc.mvrvRatio': "시장가치 대비 실현가치. 실현가격은 Dune, 2026-11-11부터는 공개 체인 데이터로 산출(2016년 이후 모든 ETH 이동의 거래량 가중 평균). >3x = 과열, <1x = 저평가.",
                 'metric.newAddresses': "신규 주소 (일일)",
                 'metric.feargreed': "공포 & 탐욕 지수",
@@ -22012,6 +22015,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'desc.realizedPrice': "2016年以来所有ETH转账的成交量加权平均价格。代表所有持有者的总成本基础。",
                 'metric.mvrvRatio': "MVRV比率",
                 'data.end': '数据截至 {d}',
+                'chart.spike': '{d}：{v}，超出图表范围',
                 'desc.mvrvRatio': "市值与实现价值之比。实现价格来自Dune，2026-11-11起来自公开链上数据(2016年以来所有ETH转账的成交量加权平均)。>3x = 过热，<1x = 低估。",
                 'metric.newAddresses': "新增地址 (日)",
                 'metric.feargreed': "恐惧与贪婪指数",
@@ -22525,6 +22529,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'desc.realizedPrice': "2016年以降の全ETH移動の出来高加重平均価格。全保有者の総コスト基準を表します。",
                 'metric.mvrvRatio': "MVRV比率",
                 'data.end': '{d}までのデータ',
+                'chart.spike': '{d}：{v}、グラフの範囲外',
                 'desc.mvrvRatio': "時価総額と実現価値の比率。実現価格はDune、2026-11-11以降は公開チェーンデータで算出(2016年以降の全ETH移動の出来高加重平均)。>3x = 過熱、<1x = 割安。",
                 'metric.newAddresses': "新規アドレス (日次)",
                 'metric.feargreed': "恐怖＆貪欲指数",
@@ -22729,6 +22734,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             
             // Status labels set by JS (not data-i18n) re-render in the new language
             document.querySelectorAll('.data-end').forEach(n => { n.textContent = t('data.end', 'Data through {d}').replace('{d}', n.dataset.end); });
+            document.querySelectorAll('.spike-note').forEach(n => { n.textContent = spikeNoteText(n); });
             { const ns = document.getElementById('net-supply-status');
               if (ns && ns.dataset.value && typeof renderNetSupplyStatus === 'function') renderNetSupplyStatus(parseFloat(ns.dataset.value)); }
 
@@ -27542,6 +27548,29 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             note.dataset.end = d;
             note.textContent = t('data.end', 'Data through {d}').replace('{d}', d);
         }
+        // One day more than 10x every other shown day flattens the whole line. Keep the data and tooltip as they are,
+        // stop the y-axis at the other days, and print the off-scale day under the chart.
+        function capSpikeAxis(config, canvasId, points) {
+            const footer = document.getElementById(canvasId)?.closest('.metric-card')?.querySelector('.metric-footer');
+            let note = footer?.querySelector('.spike-note');
+            const top = points.reduce((m, d) => (!m || d.value > m.value ? d : m), null);
+            const rest = points.reduce((m, d) => (d !== top && d.value > m ? d.value : m), 0);
+            if (!footer || !(rest > 0) || top.value <= rest * 10) { note?.remove(); return config; }
+            config.options.scales.y.min = 0;
+            config.options.scales.y.max = rest * 1.1;
+            if (!note) {
+                note = document.createElement('span');
+                note.className = 'spike-note';
+                footer.insertBefore(note, footer.querySelector('.metric-desc'));
+            }
+            note.dataset.day = new Date(top.date).toISOString().slice(0, 10);
+            note.dataset.value = fmt.usd(top.value);
+            note.textContent = spikeNoteText(note);
+            return config;
+        }
+        function spikeNoteText(note) {
+            return t('chart.spike', '{d}: {v}, above the chart range').replace('{d}', note.dataset.day).replace('{v}', () => note.dataset.value);
+        }
         function blobFeesCardText(eth, date) {
             const px = ethUsdOn(date || new Date());
             return px && eth >= 0 ? fmt.usd(eth * px) : '--';
@@ -29690,14 +29719,15 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 existingChart.destroy();
             }
 
-            const chart = new Chart(ctx.getContext('2d'), chartConfig(
+            const config = chartConfig(
                 color, 
                 history.map(d => d.value), 
                 history.map(d => fmt.chartLabel(d.date)),
                 formatFn,
                 yAxisFormat,
                 history.map(d => d.date)
-            ));
+            );
+            const chart = new Chart(ctx.getContext('2d'), key === 'l2StablecoinVol' ? capSpikeAxis(config, canvasId, history) : config);
             if (key === 'tvl') tvlChart = chart;
             if (key === 'staking') stakingChart = chart;
             if (key === 'l2') l2Chart = chart;
@@ -30813,14 +30843,14 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             if (filtered.length === 0) return;
             
             if (l2StablecoinVolChart) l2StablecoinVolChart.destroy();
-            l2StablecoinVolChart = new Chart(ctx.getContext('2d'), chartConfig(
+            l2StablecoinVolChart = new Chart(ctx.getContext('2d'), capSpikeAxis(chartConfig(
                 '#f59e0b',
                 filtered.map(d => d.value),
                 filtered.map(d => fmt.chartLabel(d.date)),
                 (v) => '$' + (v / 1e9).toFixed(2) + 'B',
                 'dollar',
                 filtered.map(d => d.date)
-            ));
+            ), 'l2-stablecoin-vol-chart', filtered));
             
             // ★ ChartManager로 변화율 업데이트 (통일된 계산)
             ChartManager.updateChangeElement('l2-stablecoin-vol-change', state.l2StablecoinVolumeHistory, days);
@@ -37434,7 +37464,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
     <script src="valuation-dist.js?v=20261013b" defer></script>
     <script src="fv-band.js?v=20261014b" defer></script>
     <script src="fv-backtest.js?v=20261115a" defer></script>
-    <script src="model-constants.js?v=20261014a" defer></script>
+    <script src="model-constants.js?v=20261225hist" defer></script>
     <script src="composite-sens.js?v=20261014a" defer></script>
     <script src="triple-point.js?v=20261015k" defer></script>
     <script src="relval.js?v=20261015k" defer></script>
@@ -37442,7 +37472,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
     <script src="sim-presets.js?v=20261015k" defer></script>
     <script src="us10y.js?v=20261013a" defer></script>
     <script src="dxy.js?v=20261013a" defer></script>
-    <script src="nav-sidebar.js?v=20261016polish" defer></script>
+    <script src="nav-sidebar.js?v=20261225aim" defer></script>
 
 <script>
 /* Simon 2026-10-13: subsection titles "02.1 Title" -> small mono number + calm title (matches the section kicker). */

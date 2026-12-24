@@ -238,7 +238,7 @@
     // Charts above the target can still grow while smooth-scrolling; once the scroll has settled, re-aim —
     // unless the user has taken over scrolling (wheel/touch/keys/scrollbar), which cancels the re-aim at once.
     clearInterval(go._t);
-    var last = -1, still = 0, n = 0;
+    var last = -1, still = 0, n = 0, aligned = 0;
     function cancel() { clearInterval(go._t); USER_EV.forEach(function (e) { window.removeEventListener(e, cancel, true); }); }
     var USER_EV = ['wheel', 'touchstart', 'keydown', 'mousedown'];
     USER_EV.forEach(function (e) { window.addEventListener(e, cancel, { capture: true, passive: true }); });
@@ -246,12 +246,15 @@
       n++;
       var yNow = window.pageYOffset;
       still = Math.abs(yNow - last) < 1 ? still + 1 : 0; last = yNow;
-      if (still >= 2 || n > 25) {
-        cancel();
-        var off = t.getBoundingClientRect().top - headerH() - 12;
-        // Only a small correction for late layout growth; a big jump means the user went elsewhere.
-        if (Math.abs(off) > 4 && Math.abs(off) < window.innerHeight * 0.6) window.scrollTo({ top: yNow + off, behavior: 'instant' });
-      }
+      if (still < 2 && n <= 25) return;
+      var off = t.getBoundingClientRect().top - headerH() - 12;
+      // Still far away: the smooth scroll has not started yet (it can lag ~0.5s on a busy page) or stalled, so keep
+      // waiting. User input already cancels above; give up only if it never gets close.
+      if (Math.abs(off) >= window.innerHeight * 0.6) { if (n > 40) cancel(); return; }
+      // Cards above can change height after the first correction too, so watch until the target holds for ~1.5s.
+      if (Math.abs(off) > 4) { aligned = 0; window.scrollTo({ top: yNow + off, behavior: 'instant' }); }
+      else aligned++;
+      if (aligned >= 12 || n > 60) cancel();
     }, 120);
     // URL hash is reserved for the language (#kr/#en/#zh) — do not touch it.
   }
