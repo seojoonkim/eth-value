@@ -32,9 +32,9 @@
 html[lang="ko"] .tpx-table td.tpx-why { word-break: keep-all; } /* Korean wraps at spaces; ja/zh have none, so they wrap per character */
 .tpx-table th:last-child { width: 20%; }
 .tpx-table tr.tpx-grp th { font-size: 12px; font-weight: 700; padding-top: 14px; text-align: left; width: auto; }
-.tpx-table tr.tpx-grp.tpx-capital th { color: #627eea; }
-.tpx-table tr.tpx-grp.tpx-commodity th { color: #d97706; }
-.tpx-table tr.tpx-grp.tpx-sov th { color: #059669; }
+.tpx-table tr.tpx-grp.tpx-capital th { color: var(--tpx-cap, #4a63d0); }
+.tpx-table tr.tpx-grp.tpx-commodity th { color: var(--tpx-com, #a85a04); }
+.tpx-table tr.tpx-grp.tpx-sov th { color: var(--tpx-sov, #047852); }
 .tpx-src a { color: var(--text-muted); text-decoration: underline; }
 @media (max-width: 600px) {
   .tpx-head { gap: 8px; }
@@ -44,3 +44,4 @@ html[lang="ko"] .tpx-table td.tpx-why { word-break: keep-all; } /* Korean wraps 
 }
 /* ja/zh have no spaces, so keep-all (shared .mc-lead etc.) turns a whole sentence into one unbreakable run that runs out of the box at 390 */
 html[lang="ja"] #triple-point *, html[lang="zh"] #triple-point * { word-break: normal; overflow-wrap: break-word; }
+body.dark { --tpx-cap: #8ea2f5; --tpx-com: #e8963a; --tpx-sov: #2fbf8a; }

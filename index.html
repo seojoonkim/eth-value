@@ -52,13 +52,13 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
-    <link rel="stylesheet" href="news-impact.css?v=20261015u">
+    <link rel="stylesheet" href="news-impact.css?v=20261224b">
     <link rel="stylesheet" href="valuation-dist.css?v=20261013b">
     <link rel="stylesheet" href="fv-band.css?v=20261014b">
-    <link rel="stylesheet" href="fv-backtest.css?v=20261115a">
-    <link rel="stylesheet" href="model-constants.css?v=20261015k">
+    <link rel="stylesheet" href="fv-backtest.css?v=20261224a">
+    <link rel="stylesheet" href="model-constants.css?v=20261224a">
     <link rel="stylesheet" href="composite-sens.css?v=20261014a">
-    <link rel="stylesheet" href="triple-point.css?v=20261014b">
+    <link rel="stylesheet" href="triple-point.css?v=20261224a">
     <link rel="stylesheet" href="relval.css?v=20261014a">
     <link rel="stylesheet" href="burn-board.css?v=20261014a">
     <link rel="stylesheet" href="sim-presets.css?v=20261014a">
@@ -138,9 +138,9 @@
             --scrollbar-thumb-hover: rgba(0, 0, 0, 0.25);
             
             /* Semantic Colors - 더 선명한 Up/Down */
-            --up: #08804f;
+            --up: #077547;
             --up-bg: #e3f5ec;
-            --down: #d0353f;
+            --down: #c02c36;
             --down-bg: #fbe7e8;
             --warn: #b7740a;
             --warn-bg: #fdf3e1;
@@ -513,7 +513,7 @@
         }
         
         body.dark .page-disclaimer {
-            color: #6e7681;
+            color: var(--text-muted);
         }
         
         body.dark .fab-button {
@@ -2287,7 +2287,7 @@
             display: block;
             margin-top: 4px;
             font-family: var(--font-ui);
-            opacity: 0.9;
+            opacity: 1;
         }
 
         .ai-commentary-meta {
@@ -2927,13 +2927,8 @@
 
         .model-toggle input:checked + .slider {
             background: #D1D5DB;
-            animation: toggleGlow 2.5s ease-in-out infinite;
         }
         
-        @keyframes toggleGlow {
-            0%, 100% { box-shadow: none; }
-            50% { box-shadow: 0 0 6px rgba(139, 92, 246, 0.3); }
-        }
         
         /* Loading/Calculating animation - unified style for all loading states */
         .calculating-dots::after,
@@ -3538,15 +3533,14 @@
             position: relative;
         }
 
-        .model-item::before {
+        .model-item-name::before {
             content: '';
-            position: absolute;
-            left: 0;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 4px;
-            height: 100%;
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin-right: 8px;
             border-radius: 2px;
+            vertical-align: 1px;
         }
 
         .model-item-name {
@@ -3585,33 +3579,21 @@
             color: var(--text-body);
         }
 
-        /* Model name colors - match chart legend */
-        .model-item[data-model="dcf"] .model-item-name { color: #65a30d; }
-        .model-item[data-model="ps"] .model-item-name { color: #0d9488; }
-        .model-item[data-model="revenueYield"] .model-item-name { color: #0891b2; }
-        .model-item[data-model="validatorEcon"] .model-item-name { color: #9580fa; }
-        .model-item[data-model="tvlMultiple"] .model-item-name { color: #dc2626; }
-        .model-item[data-model="ecosystemSettlement"] .model-item-name { color: #ec4899; }
-        .model-item[data-model="appCapital"] .model-item-name { color: #6841e0; }
-        .model-item[data-model="metcalfe"] .model-item-name { color: #ca8a04; }
-        .model-item[data-model="ethMonetary"] .model-item-name { color: #9333ea; }
-        .model-item[data-model="l2Ecosystem"] .model-item-name { color: #16a34a; }
-        .model-item[data-model="stakingScarcity"] .model-item-name { color: #ea580c; }
-        .model-item[data-model="commitmentPremium"] .model-item-name { color: #0284c7; }
+        /* Model swatch colors - match chart legend */
 
         /* Model-specific bullet colors */
-        .model-item[data-model="dcf"]::before { background: #84cc16; }
-        .model-item[data-model="ps"]::before { background: #14b8a6; }
-        .model-item[data-model="revenueYield"]::before { background: #06b6d4; }
-        .model-item[data-model="validatorEcon"]::before { background: #9580fa; }
-        .model-item[data-model="tvlMultiple"]::before { background: #ef4444; }
-        .model-item[data-model="ecosystemSettlement"]::before { background: #ec4899; }
-        .model-item[data-model="appCapital"]::before { background: #7c5cf5; }
-        .model-item[data-model="metcalfe"]::before { background: #eab308; }
-        .model-item[data-model="ethMonetary"]::before { background: #a855f7; }
-        .model-item[data-model="l2Ecosystem"]::before { background: #22c55e; }
-        .model-item[data-model="stakingScarcity"]::before { background: #f97316; }
-        .model-item[data-model="commitmentPremium"]::before { background: #0ea5e9; }
+        .model-item[data-model="dcf"] .model-item-name::before { background: #84cc16; }
+        .model-item[data-model="ps"] .model-item-name::before { background: #14b8a6; }
+        .model-item[data-model="revenueYield"] .model-item-name::before { background: #06b6d4; }
+        .model-item[data-model="validatorEcon"] .model-item-name::before { background: #9580fa; }
+        .model-item[data-model="tvlMultiple"] .model-item-name::before { background: #ef4444; }
+        .model-item[data-model="ecosystemSettlement"] .model-item-name::before { background: #ec4899; }
+        .model-item[data-model="appCapital"] .model-item-name::before { background: #7c5cf5; }
+        .model-item[data-model="metcalfe"] .model-item-name::before { background: #eab308; }
+        .model-item[data-model="ethMonetary"] .model-item-name::before { background: #a855f7; }
+        .model-item[data-model="l2Ecosystem"] .model-item-name::before { background: #22c55e; }
+        .model-item[data-model="stakingScarcity"] .model-item-name::before { background: #f97316; }
+        .model-item[data-model="commitmentPremium"] .model-item-name::before { background: #0ea5e9; }
 
         .model-entry-desc {
             color: var(--text-muted);
@@ -3993,26 +3975,9 @@
             border: 2px solid rgba(255, 255, 255, 0.15);
             border-radius: 20px;
             box-shadow: 0 2px 12px rgba(90, 61, 196, 0.3);
-            animation: login-btn-pulse 2s ease-in-out infinite, login-btn-glow 2s ease-in-out infinite;
         }
         
-        @keyframes login-btn-pulse {
-            0%, 100% { 
-                box-shadow: 0 2px 12px rgba(90, 61, 196, 0.3);
-            }
-            50% { 
-                box-shadow: 0 2px 18px rgba(90, 61, 196, 0.5), 0 0 0 3px rgba(90, 61, 196, 0.1);
-            }
-        }
         
-        @keyframes login-btn-glow {
-            0%, 100% { 
-                border-color: transparent;
-            }
-            50% { 
-                border-color: rgba(140, 110, 220, 0.5);
-            }
-        }
         
         .summary-btn.login-btn:hover {
             background: linear-gradient(135deg, #6841e0 0%, #5030b0 100%);
@@ -4392,7 +4357,6 @@
             cursor: pointer;
             border: 2px solid rgba(255, 255, 255, 0.15);
             box-shadow: 0 2px 12px rgba(90, 61, 196, 0.3);
-            animation: login-btn-pulse 2s ease-in-out infinite, login-btn-glow 2s ease-in-out infinite;
             transition: transform 0.2s ease, box-shadow 0.2s ease; /* Only animate transform and shadow, not background */
         }
         
@@ -5387,8 +5351,9 @@
         }
         
         .translated-content {
-            border-left: 2px solid var(--accent);
-            padding-left: 10px;
+            padding: 8px 10px;
+            background: var(--bg-subtle);
+            border-radius: 6px;
             margin-top: 6px;
             font-style: italic;
             color: var(--text-secondary);
@@ -6608,7 +6573,6 @@
             font-weight: var(--weight-semibold);
             cursor: pointer;
             transition: all 0.2s ease;
-            animation: login-btn-pulse 2s ease-in-out infinite, login-btn-glow 2s ease-in-out infinite;
             box-shadow: 0 2px 12px rgba(90, 61, 196, 0.3);
         }
 
@@ -7285,7 +7249,7 @@
             font-family: var(--font-heading);
             font-size: 14px;
             font-weight: var(--weight-normal);
-            opacity: 0.7;
+            color: var(--text-muted);
             text-transform: lowercase;
             white-space: nowrap;
         }
@@ -7935,7 +7899,7 @@
 
         .share-card-verdict.bullish {
             background: #dcffe4;
-            color: #22863a;
+            color: #1b6e2f;
         }
 
         .share-card-verdict.bearish {
@@ -8003,7 +7967,7 @@
 
         .share-card-stat-label {
             font-size: var(--text-sm);
-            color: #a8b4c0;
+            color: #5f6773;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
@@ -9813,27 +9777,7 @@
            ======================================== */
         
         /* Gated Hint Tooltip - Eye-catching purple style with animation */
-        @keyframes gatedHintPulse {
-            0%, 100% { 
-                box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
-                transform: scale(1);
-            }
-            50% { 
-                box-shadow: 0 2px 16px rgba(124, 58, 237, 0.5);
-                transform: scale(1.02);
-            }
-        }
         
-        @keyframes gatedHintPulseDark {
-            0%, 100% { 
-                box-shadow: 0 2px 12px rgba(167, 139, 250, 0.4);
-                transform: scale(1);
-            }
-            50% { 
-                box-shadow: 0 2px 20px rgba(167, 139, 250, 0.6);
-                transform: scale(1.02);
-            }
-        }
         
         .gated-hint {
             position: absolute;
@@ -9852,7 +9796,6 @@
             white-space: nowrap;
             z-index: 10;
             box-shadow: 0 2px 8px rgba(90, 61, 196, 0.3);
-            animation: gatedHintPulse 2.5s ease-in-out infinite;
         }
         
         .gated-hint svg {
@@ -9863,8 +9806,7 @@
         /* Dark mode - slightly lighter but still muted */
         body.dark .gated-hint {
             background: linear-gradient(135deg, #6841e0 0%, #7c5cf5 100%);
-            box-shadow: 0 2px 12px rgba(104, 65, 224, 0.4);
-            animation: gatedHintPulseDark 2.5s ease-in-out infinite;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
         }
         
         /* Lock Overlay - Hidden by default, only used for tooltip */
@@ -9905,7 +9847,7 @@
             font-size: var(--text-md);
             font-weight: var(--weight-medium);
             color: white;
-            box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+            box-shadow: 0 2px 8px rgba(20, 16, 40, 0.2);
             z-index: 1000;
             display: flex;
             align-items: center;
@@ -9921,16 +9863,14 @@
             opacity: 1;
             pointer-events: auto;
             transform: translateY(0);
-            animation: gatedHintPulse 2.5s ease-in-out infinite;
         }
         
         body.dark .simulator-unlock-tooltip {
             background: linear-gradient(135deg, #9580fa 0%, #b5a0fc 100%);
-            box-shadow: 0 4px 24px rgba(167, 139, 250, 0.5);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
         }
         
         body.dark .simulator-unlock-tooltip.visible {
-            animation: gatedHintPulseDark 2.5s ease-in-out infinite;
         }
         
         .simulator-unlock-tooltip svg {
@@ -9974,7 +9914,6 @@
             white-space: nowrap;
             margin-left: 12px;
             box-shadow: 0 2px 8px rgba(90, 61, 196, 0.3);
-            animation: gatedHintPulse 2.5s ease-in-out infinite;
         }
         
         .simulator-lock-indicator svg {
@@ -9987,8 +9926,7 @@
         /* Dark mode - slightly lighter but still muted */
         body.dark .simulator-lock-indicator {
             background: linear-gradient(135deg, #6841e0 0%, #7c5cf5 100%);
-            box-shadow: 0 2px 12px rgba(104, 65, 224, 0.4);
-            animation: gatedHintPulseDark 2.5s ease-in-out infinite;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
         }
         
         .simulator-box.gated-locked .simulator-lock-indicator {
@@ -10050,7 +9988,7 @@
         }
         
         .historical-tab.gated-tab-locked {
-            opacity: 0.7;
+            opacity: 1;
             cursor: pointer;
         }
         
@@ -10060,23 +9998,7 @@
         
         /* Floating Action Badge */
         /* Floating Action Badge - Eye-catching inverted style */
-        @keyframes floatingBadgePulse {
-            0%, 100% { 
-                box-shadow: 0 4px 20px rgba(100, 50, 200, 0.3);
-            }
-            50% { 
-                box-shadow: 0 4px 30px rgba(100, 50, 200, 0.5), 0 0 0 4px rgba(100, 50, 200, 0.1);
-            }
-        }
         
-        @keyframes floatingBadgeGlow {
-            0%, 100% { 
-                border-color: var(--accent);
-            }
-            50% { 
-                border-color: rgba(140, 110, 220, 1);
-            }
-        }
         
         .floating-action-badge {
             position: fixed;
@@ -10094,7 +10016,6 @@
             cursor: pointer;
             transition: all 0.3s ease;
             max-width: 320px;
-            animation: floatingBadgePulse 2s ease-in-out infinite, floatingBadgeGlow 2s ease-in-out infinite;
         }
         
         .floating-action-badge:hover {
@@ -10317,7 +10238,7 @@
 .sim-summary-badge .sim-badge-note {
             font-family: var(--font-sans, inherit);
             font-weight: var(--weight-medium, 500);
-            opacity: 0.85;
+            opacity: 1;
             white-space: nowrap;
         }
 
@@ -10360,14 +10281,9 @@
             font-size: var(--text-sm);
             font-weight: var(--weight-normal);
             color: var(--text-muted);
-            opacity: 0.7;
-            animation: fadeInOut 3s ease-in-out infinite;
+            opacity: 1;
         }
         
-        @keyframes fadeInOut {
-            0%, 100% { opacity: 0.4; }
-            50% { opacity: 0.8; }
-        }
         
         .sim-slider-item {
             background: var(--bg);
@@ -10440,7 +10356,7 @@
             border: 1px solid transparent;
             border-radius: 4px;
             cursor: pointer;
-            opacity: 0.4;
+            opacity: 1;
             transition: all var(--transition-fast);
             white-space: nowrap;
         }
@@ -10487,13 +10403,8 @@
             border-radius: 50%;
             cursor: pointer;
             box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-            animation: thumbPulse 2s ease-in-out infinite;
         }
         
-        @keyframes thumbPulse {
-            0%, 100% { box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
-            50% { box-shadow: 0 2px 8px rgba(139, 92, 246, 0.5); }
-        }
         
         .sim-range::-moz-range-thumb {
             width: 20px;
@@ -10502,7 +10413,6 @@
             border-radius: 50%;
             cursor: pointer;
             border: 3px solid var(--bg-card);
-            animation: thumbPulse 2s ease-in-out infinite;
         }
         
         .sim-range-labels {
@@ -10539,8 +10449,6 @@
             font-size: var(--text-sm);
             color: var(--text-secondary);
             line-height: 1.45;
-            padding-left: 10px;
-            border-left: 2px solid var(--border-light);
         }
         
         /* Right: Simulated Values */
@@ -11281,7 +11189,6 @@
             cursor: pointer;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
             box-shadow: 0 2px 12px rgba(90, 61, 196, 0.3);
-            animation: login-btn-pulse 2s ease-in-out infinite, login-btn-glow 2s ease-in-out infinite;
         }
         
         .composer-login-btn:hover {
@@ -13724,7 +13631,7 @@
             font-size: var(--text-4xl);
             cursor: pointer;
             padding: 4px 8px;
-            opacity: 0.8;
+            opacity: 1;
             transition: opacity 0.2s;
         }
         
@@ -13797,7 +13704,6 @@
             cursor: pointer;
             transition: all 0.2s ease;
             box-shadow: 0 2px 12px rgba(124, 58, 237, 0.3);
-            animation: login-btn-pulse 2s ease-in-out infinite, login-btn-glow 2s ease-in-out infinite;
         }
         
         .progress-login-btn-compact svg {
@@ -13898,7 +13804,6 @@
             transition: all 0.2s ease;
             white-space: nowrap;
             box-shadow: 0 2px 12px rgba(124, 58, 237, 0.3);
-            animation: login-btn-pulse 2s ease-in-out infinite, login-btn-glow 2s ease-in-out infinite;
         }
         
         .progress-login-btn svg {
@@ -14150,7 +14055,6 @@
             background: linear-gradient(135deg, #b5a0fc 0%, #7c5cf5 100%);
             border: 2px solid rgba(255, 255, 255, 0.2);
             box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35);
-            animation: login-btn-pulse 2s ease-in-out infinite, login-btn-glow 2s ease-in-out infinite;
         }
         
         .fab-button.login-btn .x-logo {
@@ -14195,13 +14099,8 @@
             height: 6px;
             background: #22c55e;
             border-radius: 50%;
-            animation: live-pulse 2s infinite;
         }
         
-        @keyframes live-pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.4; }
-        }
         
         .live-count {
             font-weight: var(--weight-semibold);
@@ -14225,13 +14124,8 @@
         }
         
         .fab-button.pulse {
-            animation: fab-pulse 2s infinite;
         }
         
-        @keyframes fab-pulse {
-            0%, 100% { box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4); }
-            50% { box-shadow: 0 4px 24px rgba(124, 58, 237, 0.7), 0 0 0 8px rgba(124, 58, 237, 0.1); }
-        }
         
         @media (max-width: 768px) {
             .fab-container {
@@ -15347,63 +15241,63 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     <div class="legend-hint"><span class="legend-hint-icon">👇</span><span data-i18n="chart.legendHint">Click a model to show or hide its line on the chart</span></div>
                     <div class="legend-row legend-row-models">
                         <div class="legend-btn active" data-model="tvlMultiple">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#ef4444;"></span>
-                            <span class="legend-name" style="color:#ef4444;">TVL Multiple</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#ef4444;"></span>
+                            <span class="legend-name">TVL Multiple</span>
                             <span class="legend-value" id="legend-val-tvlMultiple">--</span>
                         </div>
                         <div class="legend-btn active" data-model="stakingScarcity">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#f97316;"></span>
-                            <span class="legend-name" style="color:#f97316;">Staking Scarcity</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#f97316;"></span>
+                            <span class="legend-name">Staking Scarcity</span>
                             <span class="legend-value" id="legend-val-stakingScarcity">--</span>
                         </div>
                         <div class="legend-btn active" data-model="metcalfe">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#eab308;"></span>
-                            <span class="legend-name" style="color:#eab308;">Metcalfe's Law</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#eab308;"></span>
+                            <span class="legend-name">Metcalfe's Law</span>
                             <span class="legend-value" id="legend-val-metcalfe">--</span>
                         </div>
                         <div class="legend-btn active" data-model="dcf">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#84cc16;"></span>
-                            <span class="legend-name" style="color:#84cc16;">Staking DCF</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#84cc16;"></span>
+                            <span class="legend-name">Staking DCF</span>
                             <span class="legend-value" id="legend-val-dcf">--</span>
                         </div>
                         <div class="legend-btn active" data-model="l2Ecosystem">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#22c55e;"></span>
-                            <span class="legend-name" style="color:#22c55e;">L2 Ecosystem</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#22c55e;"></span>
+                            <span class="legend-name">L2 Ecosystem</span>
                             <span class="legend-value" id="legend-val-l2Ecosystem">--</span>
                         </div>
                         <div class="legend-btn active" data-model="ps">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#14b8a6;"></span>
-                            <span class="legend-name" style="color:#14b8a6;">P/S Ratio (25x)</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#14b8a6;"></span>
+                            <span class="legend-name">P/S Ratio (25x)</span>
                             <span class="legend-value" id="legend-val-ps">--</span>
                         </div>
                         <div class="legend-btn active" data-model="revenueYield">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#06b6d4;"></span>
-                            <span class="legend-name" style="color:#06b6d4;">Fee Yield</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#06b6d4;"></span>
+                            <span class="legend-name">Fee Yield</span>
                             <span class="legend-value" id="legend-val-revenueYield">--</span>
                         </div>
                         <div class="legend-btn active" data-model="commitmentPremium">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#0ea5e9;"></span>
-                            <span class="legend-name" style="color:#0ea5e9;">Liquidity Premium</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#0ea5e9;"></span>
+                            <span class="legend-name">Liquidity Premium</span>
                             <span class="legend-value" id="legend-val-commitmentPremium">--</span>
                         </div>
                         <div class="legend-btn active" data-model="appCapital">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#7c5cf5;"></span>
-                            <span class="legend-name" style="color:#7c5cf5;">App Capital</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#7c5cf5;"></span>
+                            <span class="legend-name">App Capital</span>
                             <span class="legend-value" id="legend-val-appCapital">--</span>
                         </div>
                         <div class="legend-btn active" data-model="validatorEcon">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#9580fa;"></span>
-                            <span class="legend-name" style="color:#9580fa;">Validator Economics</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#9580fa;"></span>
+                            <span class="legend-name">Validator Economics</span>
                             <span class="legend-value" id="legend-val-validatorEcon">--</span>
                         </div>
                         <div class="legend-btn active" data-model="ethMonetary">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#a855f7;"></span>
-                            <span class="legend-name" style="color:#a855f7;">ETH Monetary (MV=PQ)</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#a855f7;"></span>
+                            <span class="legend-name">ETH Monetary (MV=PQ)</span>
                             <span class="legend-value" id="legend-val-ethMonetary">--</span>
                         </div>
                         <div class="legend-btn active" data-model="ecosystemSettlement">
-                            <span class="legend-color" style="display:inline-block;width:14px;height:1px;border-radius:1px;background:#ec4899;"></span>
-                            <span class="legend-name" style="color:#ec4899;">Ecosystem Settlement</span>
+                            <span class="legend-color" style="display:inline-block;width:14px;height:3px;border-radius:1px;background:#ec4899;"></span>
+                            <span class="legend-name">Ecosystem Settlement</span>
                             <span class="legend-value" id="legend-val-ecosystemSettlement">--</span>
                         </div>
                     </div>
@@ -24013,7 +23907,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                                 </svg>`;
                                 
                                 // 태그 HTML (게이지 + 라벨, 글씨도 해당 색상)
-                                const tagHtml = `<span class="commentary-score-tag" style="background: ${bgColor}; color: ${accentColor};">${gaugeSvg}${label}</span>`;
+                                const tagHtml = `<span class="commentary-score-tag" style="background: ${bgColor}; color: var(--text-body);">${gaugeSvg}${label}</span>`;
                                 
                                 if (match) {
                                     return `<span>${icons[match[1]]} ${match[2]}</span>${tagHtml}`;
@@ -37303,7 +37197,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
         /* 2026-10-15 (Simon): Apple-site tone. Areas are separated by surface + space, not outlines or shadows.
            Borders go transparent (box sizes unchanged, so no layout shift); corners are larger and consistent;
            text uses Apple's near-black / grey. Table rows and in-card hairline dividers stay. */
-        :root { --text: #1d1d1f; --text-body: #1d1d1f; --text-secondary: #424245; --text-muted: #6e6e73; --bg: #f5f5f7; --border-light: #e8e8ed; }
+        :root { --text: #1d1d1f; --text-body: #1d1d1f; --text-secondary: #424245; --text-muted: #65656a; --bg: #f5f5f7; --border-light: #e8e8ed; }
         html body .ni-card,html body .metric-card,html body .valuation-model,html body .method-card,html body .ev-research-card,html body .mc-box,html body .category-card,html body .summary-valuation-box,html body .community-stats-box,html body .ni-chart-box,html body .ni-matrix,html body .ni-score,html body .conclusion-panel,html body .historical-main-chart,html body .fvb,html body .fbt,html body .simulator-box,html body .sim-presets,html body .price-card,html body .forum-skeleton,html body .rankings-loading-container,html body .ev-report-link,html body .ni-card:hover,html body .metric-card:hover,html body .valuation-model:hover,html body .method-card:hover,html body .ev-research-card:hover,html body .mc-box:hover,html body .category-card:hover,html body .summary-valuation-box:hover,html body .community-stats-box:hover,html body .ni-chart-box:hover,html body .ni-matrix:hover,html body .ni-score:hover,html body .conclusion-panel:hover,html body .historical-main-chart:hover,html body .fvb:hover,html body .fbt:hover,html body .simulator-box:hover,html body .sim-presets:hover,html body .price-card:hover,html body .forum-skeleton:hover,html body .rankings-loading-container:hover,html body .ev-report-link:hover { border-color: transparent !important; box-shadow: none !important; border-radius: 16px; }
         html body .model-item,html body .ni-sc-cell,html body .sim-slider-item,html body .method-formula,html body .model-formula,html body .ni-top,html body .sim-breakdown-grid,html body .community-summary,html body .method-note,html body .fbt-warn,html body .model-item:hover,html body .ni-sc-cell:hover,html body .sim-slider-item:hover,html body .method-formula:hover,html body .model-formula:hover,html body .ni-top:hover,html body .sim-breakdown-grid:hover,html body .community-summary:hover,html body .method-note:hover,html body .fbt-warn:hover { border-color: transparent !important; box-shadow: none !important; border-radius: 10px; }
         html body .section { border-color: transparent !important; }

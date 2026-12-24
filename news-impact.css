@@ -186,13 +186,13 @@
 
 /* 2026-10-13 matrix cell clarity: score big, count as "N건" muted, explicit legend */
 .ni-mx-cell b { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: 14px; line-height: 1.1; letter-spacing: -0.01em; }
-.ni-mx-cell small { font-family: var(--font-ui); font-size: 12px; font-weight: 500; color: var(--text); opacity: .62; line-height: 1.2; }
+.ni-mx-cell small { font-family: var(--font-ui); font-size: 12px; font-weight: 500; color: var(--text); opacity: .85; line-height: 1.2; }
 .ni-mx-cell.empty b { font-weight: 400; }
 .ni-mx-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-light); font-size: 12px; color: var(--text-muted); }
 .ni-lg-key { display: inline-flex; align-items: center; gap: 8px; }
 .ni-lg-cell { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 46px; padding: 3px 6px; border-radius: 3px; border: 1px solid var(--border-light); background: color-mix(in srgb, var(--up) 25%, var(--bg-card)); color: var(--text); }
 .ni-lg-cell b { font-size: 13px; font-weight: 700; line-height: 1.1; }
-.ni-lg-cell small { font-size: 12px; opacity: .62; }
+.ni-lg-cell small { font-size: 12px; opacity: .85; }
 .ni-lg-txt { display: inline-flex; flex-direction: column; gap: 1px; line-height: 1.35; }
 .ni-lg-txt b { color: var(--text); font-weight: 700; }
 .ni-lg-txt small { color: var(--text); opacity: .62; font-size: 12px; }
@@ -247,7 +247,7 @@
 .ni-sc-cell.up .ni-sc-bar i { background: var(--up); } .ni-sc-cell.down .ni-sc-bar i { background: var(--down); }
 .ni-sc-bar u { position: absolute; z-index: 1; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); opacity: .55; }
 .ni-sc-cell small { grid-area: s; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.ni-sc-cell small.ni-sc-ci { grid-area: c; font-size: 12px; opacity: .9; }
+.ni-sc-cell small.ni-sc-ci { grid-area: c; font-size: 12px; }
 .ni-sc-cell.chance .ni-sc-pct { color: var(--text); }
 .ni-sc-rel { grid-area: r; font-size: 12px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ni-sc-rel.up { color: var(--up); } .ni-sc-rel.down { color: var(--down); }
@@ -446,7 +446,7 @@ body .section[id]:not(#valuation):not(#section-valuation) {
 @media (max-width:800px){.legend-row-primary .ev-lines-toggle{grid-column:1/-1;justify-self:start;margin-left:0}
   /* the toggle left column 3 empty: let the composite label use it so "종합 적정 가치"/"総合適正価値" stays on one line */
   .legend-row-primary .legend-item-fixed:nth-child(2){grid-column:span 2}}
-.ev-lines-off .legend-row-models{opacity:.45}
+.ev-lines-off .legend-row-models{opacity:.75}
 
 .ev-updated{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--text-muted)}
 .ev-updated[hidden]{display:none}
@@ -500,8 +500,8 @@ body.dark{background-image:radial-gradient(1100px 520px at 50% -180px,rgba(165,1
 body.dark .conclusion-panel{background-image:linear-gradient(180deg,rgba(165,148,249,.07),transparent 55%)}
 .metric-card{background-image:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,0) 90px)}
 body.dark .metric-card{background-image:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0) 90px)}
-.conclusion-price{background:linear-gradient(120deg,#5634d6 0%,#3f55d6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-body.dark .conclusion-price{background:linear-gradient(120deg,#c3b6ff 0%,#9db9ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.conclusion-price{color:#5634d6}
+body.dark .conclusion-price{color:#c3b6ff}
 
 /* 06 research on phones: compact list rows instead of tall cards (page-height budget) */
 @media (max-width:640px){
