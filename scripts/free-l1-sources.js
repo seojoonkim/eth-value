@@ -2,8 +2,9 @@
 // Definitions were matched against stored Dune rows before switching:
 //  - price: Coinbase daily candles; ETH/BTC and USD conversion: mean of Coinbase hourly closes
 //  - burn, gas, whales, new addresses, stablecoins, ETH transfers: AWS public Ethereum dataset
-//  - blob count: eth_feeHistory on public RPCs
-// Not replaced here (no free source reproduces them): blob fees, all-token L1 volume, all-token L2 volume, all-asset bridge volume.
+//  - blob count and fee: eth_feeHistory on public RPCs. Dune's blob_fee_eth was 90-400x too high, so the whole
+//    history since 2024-03-13 was recalculated with the same formula (matches blobGasPrice in receipts)
+// Only all-token L2 volume and all-asset bridge volume still come from Dune.
 // ETH bridges, L2 DEX and L2 stablecoins are in free-l2-sources.js.
 
 const DAY = 864e5;
@@ -86,25 +87,39 @@ async function rpc(method, params) {
     throw last;
 }
 
-async function blobCount(lo, hi) {
-    let ratioSum = 0, maxBlobs = 0;
+// Blob count and fee of a block range. Fee = blob gas used x blob base fee of each block (equals blobGasPrice in receipts).
+async function blobDay(lo, hi) {
+    let count = 0, feeWei = 0;
     for (let end = hi; end >= lo;) {
         const n = Math.min(1024, end - lo + 1);
         const f = await rpc('eth_feeHistory', ['0x' + n.toString(16), '0x' + end.toString(16), []]);
-        const ratios = f.blobGasUsedRatio || [];
-        if (ratios.length !== n) throw new Error(`feeHistory returned ${ratios.length}/${n} blocks`);
-        if (!maxBlobs) {
-            // The per-block limit changes with network upgrades, so read it from a real block.
-            const i = ratios.findIndex(r => r > 0);
-            if (i >= 0) {
-                const b = await rpc('eth_getBlockByNumber', ['0x' + (parseInt(f.oldestBlock, 16) + i).toString(16), false]);
-                maxBlobs = Math.round(parseInt(b.blobGasUsed, 16) / BLOB_GAS / ratios[i]);
+        const ratios = f.blobGasUsedRatio || [], fees = f.baseFeePerBlobGas || [];
+        const first = parseInt(f.oldestBlock, 16);
+        if (first !== end - n + 1 || ratios.length !== n || fees.length < n) throw new Error(`feeHistory returned ${ratios.length}/${n} blocks`);
+        // The per-block limit changes with network upgrades, so read it from real blocks at both ends of the range.
+        const limitAt = async (i) => {
+            const b = await rpc('eth_getBlockByNumber', ['0x' + (first + i).toString(16), false]);
+            return Math.round(parseInt(b.blobGasUsed, 16) / BLOB_GAS / ratios[i]);
+        };
+        const used = ratios.map((r, i) => (r > 0 ? i : -1)).filter(i => i >= 0);
+        if (used.length) {
+            const limit = await limitAt(used[0]);
+            const endLimit = await limitAt(used.at(-1));
+            let cut = n;                     // first block with the new limit
+            if (limit !== endLimit) {
+                let a = 0, z = used.length - 1;
+                while (z - a > 1) { const m = (a + z) >> 1; if (await limitAt(used[m]) === limit) a = m; else z = m; }
+                cut = used[z];
+            }
+            for (const i of used) {
+                const blobs = Math.round(ratios[i] * (i < cut ? limit : endLimit));
+                count += blobs;
+                feeWei += blobs * BLOB_GAS * parseInt(fees[i], 16);
             }
         }
-        ratioSum += ratios.reduce((s, r) => s + r, 0);
         end -= n;
     }
-    return Math.round(ratioSum * maxBlobs);
+    return { count, feeEth: feeWei / 1e18 };
 }
 
 // A remote read can hang without an error (2026-12-24: one query held the collector for 40 minutes), so each query
@@ -129,16 +144,21 @@ async function openDuck({ limitMs = 4 * 60000 } = {}) {
         read.catch(() => {});   // the interrupted read rejects later, after the race is over
         try { return await Promise.race([read, limit]); } finally { clearTimeout(timer); }
     };
-    return async (sql) => {
+    const rows = async (sql) => {
         let res;
         try { res = await attempt(sql); } catch (e) {
             if (!e.timedOut) throw e;
             con = await connect();
             res = await attempt(sql);
         }
-        const [row] = res.getRowObjects();
+        return res.getRowObjects();
+    };
+    const query = async (sql) => {
+        const [row] = await rows(sql);
         return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v === null ? null : Number(v)]));
     };
+    query.all = rows;   // every row, values as returned
+    return query;
 }
 
 // One complete UTC day of L1 activity. Throws when the dataset has not finished publishing that day.
@@ -171,12 +191,12 @@ function rowsFor(d, { avgPrice, close, blobs }) {
         historical_whale_tx: { date: d.date, whale_tx_count: d.whales, whale_volume_eth: +d.whaleEth.toFixed(4), source: 'aws_public' },
         historical_new_addresses: { date: d.date, new_addresses: d.newAddresses, source: 'aws_public' },
         historical_stablecoin_volume: { date: d.date, daily_volume: +d.stableVolume.toFixed(2), source: 'aws_public' },
-        // All-token volume and blob fees have no matching free source: store NULL, never 0 or a partial-day value.
-        historical_l1_total_volume: { date: d.date, eth_volume_usd: ethUsd, total_volume_usd: null },
+        // total_volume_usd is filled by free-l1-total.js; leaving it out here keeps a stored value.
+        historical_l1_total_volume: { date: d.date, eth_volume_usd: ethUsd },
         historical_nvt: { date: d.date, timestamp: Date.parse(d.date), nvt_ratio: +(mcap / ethUsd).toFixed(2),
             market_cap: +mcap.toFixed(2), tx_volume_usd: +ethUsd.toFixed(2), source: 'aws_public' },
     };
-    if (blobs > 0) rows.historical_blob_data = { date: d.date, blob_count: blobs, blob_gas_used: blobs * BLOB_GAS, blob_fee_eth: null, source: 'rpc' };
+    if (blobs.count > 0) rows.historical_blob_data = { date: d.date, blob_count: blobs.count, blob_gas_used: blobs.count * BLOB_GAS, blob_fee_eth: blobs.feeEth, source: 'rpc' };
     return rows;
 }
 
@@ -213,7 +233,7 @@ async function fillL1(supabase, { now = Date.now(), maxMs = 20 * 60000, log = co
             const avgPrice = hourly.get(date), close = closes.get(date);
             if (!(avgPrice > 0 && close > 0)) throw new Error(`${date}: no price`);
             const d = await l1Day(query, date);
-            const rows = rowsFor(d, { avgPrice, close, blobs: await blobCount(d.lo, d.hi) });
+            const rows = rowsFor(d, { avgPrice, close, blobs: await blobDay(d.lo, d.hi) });
             const cumulative = REALIZED_BASE_ETH + REALIZED_ETH_PER_DAY * (Date.parse(date) - Date.parse(LAST_DUNE_DAY)) / DAY;
             realized += (avgPrice - realized) * d.eth / (cumulative + d.eth);
             const ratio = avgPrice / realized;
@@ -233,7 +253,7 @@ async function fillL1(supabase, { now = Date.now(), maxMs = 20 * 60000, log = co
     }
 }
 
-module.exports = { fillL1, LAST_DUNE_DAY, prices, hourlyMeans, blobCount, openDuck, l1Day, rowsFor, isoDay, DAY };
+module.exports = { fillL1, LAST_DUNE_DAY, prices, hourlyMeans, blobDay, openDuck, l1Day, rowsFor, isoDay, DAY };
 
 // Dry run (never writes): node scripts/free-l1-sources.js 2026-11-08 2026-12-23
 if (require.main === module) (async () => {
@@ -241,7 +261,7 @@ if (require.main === module) (async () => {
     for (const date of process.argv.slice(2)) {
         const next = isoDay(Date.parse(date) + DAY);
         const [p, eth, btc, d] = await Promise.all([prices(date, next), hourlyMeans('ETH-USD', date, next), hourlyMeans('BTC-USD', date, next), l1Day(query, date)]);
-        const rows = rowsFor(d, { avgPrice: eth.get(date), close: p[0].close, blobs: await blobCount(d.lo, d.hi) });
+        const rows = rowsFor(d, { avgPrice: eth.get(date), close: p[0].close, blobs: await blobDay(d.lo, d.hi) });
         console.log(JSON.stringify({ historical_eth_price: p[0], historical_eth_btc: { date, ratio: eth.get(date) / btc.get(date) }, ...rows }, null, 1));
     }
 })().catch(e => { console.error(e); process.exit(1); });

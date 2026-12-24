@@ -62,7 +62,7 @@ async function runDuneSQL(apiKey, sql, { log = console.log, maxWaitMs = 600000 }
     while (Date.now() - t0 < maxWaitMs) {
         await sleep(8000);
         const s = await fetch(`https://api.dune.com/api/v1/execution/${executionId}/status`, { headers: H }).then(x => x.json()).catch(() => ({}));
-        if (s.state === 'QUERY_STATE_COMPLETED') break;
+        if (s.state === 'QUERY_STATE_COMPLETED') { runDuneSQL.credits += Number(s.execution_cost_credits) || 0; break; }
         if (/FAILED|CANCELLED|EXPIRED/.test(s.state || '')) throw new Error(`dune ${s.state}: ${JSON.stringify(s.error || '').slice(0, 200)}`);
         if (Date.now() - t0 >= maxWaitMs) {
             fetch(`https://api.dune.com/api/v1/execution/${executionId}/cancel`, { method: 'POST', headers: H }).catch(() => {});
@@ -73,6 +73,8 @@ async function runDuneSQL(apiKey, sql, { log = console.log, maxWaitMs = 600000 }
     if (!res.result) throw new Error(`dune results missing: ${JSON.stringify(res.error || res).slice(0, 200)}`);
     return res.result.rows || [];
 }
+
+runDuneSQL.credits = 0;   // total spent by this process
 
 // Collect [fromDate, toDate) for all chains in chunks of `chunkDays`. Failures are per chunk, not all-or-nothing.
 async function collectL2Range(apiKey, fromDate, toDate, { chunkDays = 31, log = console.log, maxWaitMs = 240000, runner = null } = {}) {
@@ -91,6 +93,7 @@ async function collectL2Range(apiKey, fromDate, toDate, { chunkDays = 31, log = 
         }
         log(`  ↪ L2 ${chain[0]}: rows so far ${rows.length}`);
     }
+    log(`  ↪ L2 total volume used ${runDuneSQL.credits.toFixed(1)} Dune credits`);
     return { rows, failures };
 }
 

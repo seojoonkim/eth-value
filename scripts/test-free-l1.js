@@ -35,8 +35,7 @@ const fake = (writes, failTable) => ({
     assert.strictEqual(new Set(writes.map(w => w.table)).size, 8);
     assert.strictEqual(writes.at(-1).table, 'historical_whale_tx', 'marker is written last');
     for (const { table, row } of writes) for (const [k, v] of Object.entries(row)) {
-        const unknown = ['total_volume_usd', 'blob_fee_eth'].includes(k);
-        assert(unknown ? v === null : typeof v !== 'number' || (Number.isFinite(v) && v > 0), `${table}.${k}=${v}`);
+        assert(typeof v !== 'number' || (Number.isFinite(v) && v > 0), `${table}.${k}=${v}`);
     }
     const refused = [];
     const bad = await fillL1(fake(refused, 'historical_mvrv'), { now });

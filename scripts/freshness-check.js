@@ -46,12 +46,11 @@ const TABLES = {
     daily_commentary: 2,
 };
 
-// Dune-only metrics (2026-12-24): the Dune account has no credits and no free source matches their definition.
-// Reported, not failed, so a new breakage stays visible. The page shows the end date on these cards.
-// When Dune is paid again, move them back into TABLES / CHAIN_TABLES.
-const PAUSED = {
-    historical_blob_data: 'blob_fee_eth', historical_l1_total_volume: 'total_volume_usd',
-    historical_l2_total_volume: 'total_volume_usd', historical_bridge_total_volume: 'bridge_volume_usd',
+// Columns that can stop while the table's newest row stays current: the newest row WITH a value must be recent.
+// L2 total and bridge total are the two feeds that still need a paid Dune account.
+const FIELDS = {
+    historical_blob_data: ['blob_fee_eth', 4], historical_l1_total_volume: ['total_volume_usd', 4],
+    historical_l2_total_volume: ['total_volume_usd', 4], historical_bridge_total_volume: ['bridge_volume_usd', 4],
 };
 
 // Multi-chain tables: every listed chain must be current, not just the newest row.
@@ -87,11 +86,12 @@ const CHAIN_TABLES = {
             console.log(`${ok ? 'ok   ' : synthetic ? 'SYNTH' : mixed ? 'MIXED' : 'STALE'} ${t.padEnd(30)} ${String(row.date).slice(0, 10)} ${age}d (max ${maxAge}d)${row.source ? ' ' + row.source : ''}`);
         } catch (e) { console.log(`SKIP  ${t} (${e.message})`); }
     }
-    console.log(bad ? `FAIL: ${bad} stale, synthetic or mixed-source table(s)` : 'PASS');
-    for (const [t, f] of Object.entries(PAUSED)) {
+    for (const [t, [f, maxAge]] of Object.entries(FIELDS)) {
         const r = await fetch(`${url}/rest/v1/${t}?select=date&${f}=gt.0&order=date.desc&limit=1`, { headers: H }).catch(() => null);
         const [row] = r?.ok ? await r.json() : [];
-        console.log(`PAUSE ${t}.${f} ends ${row?.date || 'unknown'} (Dune only)`);
+        const age = row ? Math.floor((Date.now() - Date.parse(row.date)) / 864e5) : Infinity;
+        if (age > maxAge) bad++;
+        console.log(`${age > maxAge ? 'STALE' : 'ok   '} ${`${t}.${f}`.padEnd(48)} ${row?.date || 'none'} ${age}d (max ${maxAge}d)`);
     }
     // Per-chain lag: a table's newest row can be fresh while one chain is months behind (seen 2026-10:
     // L2 stablecoin volume — Polygon stuck at 2026-03, Arbitrum at 2026-08 — the chart total silently dropped).
