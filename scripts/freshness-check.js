@@ -14,6 +14,8 @@ const EXPECT_SOURCE = {
     historical_dxy: 'fred',
     historical_chain_fees: 'defillama',
     historical_chain_mcap: 'coingecko',
+    historical_bridge_volume: 'aws_public',
+    historical_l2_stablecoin_volume: 'aws_public',
 };
 
 const TABLES = {
@@ -38,6 +40,9 @@ const TABLES = {
     historical_chain_mcap: 4,     // CoinGecko 00:00 UTC snapshots
     historical_us10y: 6,          // business days only; FRED posts D-1 (weekend + US holiday ≤ 4d)
     historical_l2_stablecoin_daily: 4,
+    historical_bridge_volume: 4,
+    historical_l2_dex_volume: 4,
+    historical_l2_stablecoin_volume: 14,   // public dataset, published about 8 days late
     daily_commentary: 2,
 };
 
@@ -46,9 +51,7 @@ const TABLES = {
 // When Dune is paid again, move them back into TABLES / CHAIN_TABLES.
 const PAUSED = {
     historical_blob_data: 'blob_fee_eth', historical_l1_total_volume: 'total_volume_usd',
-    historical_l2_total_volume: 'total_volume_usd', historical_l2_dex_volume: 'dex_volume_usd',
-    historical_l2_stablecoin_volume: 'total_volume', historical_bridge_volume: 'bridge_volume_eth',
-    historical_bridge_total_volume: 'bridge_volume_usd',
+    historical_l2_total_volume: 'total_volume_usd', historical_bridge_total_volume: 'bridge_volume_usd',
 };
 
 // Multi-chain tables: every listed chain must be current, not just the newest row.
@@ -56,6 +59,9 @@ const PAUSED = {
 const CHAIN_TABLES = {
     historical_chain_fees: { col: 'chain', maxAge: 4, chains: ['ethereum', 'solana', 'bitcoin'] },
     historical_chain_mcap: { col: 'chain', maxAge: 4, chains: ['ethereum', 'solana', 'bitcoin'] },
+    historical_bridge_volume: { col: 'chain', maxAge: 4, chains: ['Arbitrum', 'Base', 'Linea', 'Optimism', 'zkSync Era'] },
+    historical_l2_dex_volume: { col: 'blockchain', maxAge: 4, chains: ['arbitrum', 'base', 'optimism'] },
+    historical_l2_stablecoin_volume: { col: 'chain', maxAge: 14, chains: ['arbitrum', 'base'] },
 };
 
 (async () => {

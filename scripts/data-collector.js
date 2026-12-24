@@ -10,9 +10,9 @@
 const { createClient } = require('@supabase/supabase-js');
 const fallbackSources = require('./fallback-sources.js');
 const freeL1 = require('./free-l1-sources.js');
+const freeL2 = require('./free-l2-sources.js');
 const { normalizeParagraphs } = require('./commentary-format.js');
 const extraSources = require('./extra-sources.js');
-const { runDuneSQL } = require('./dune-l2-recent.js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -1916,50 +1916,6 @@ async function collect_l2_stablecoin_supply() {
     return result.ok(saved);
 }
 
-// L2 stablecoin transfer volume (Dune tokens.transfers, per chain). The old saved query stopped 2025-12-14.
-// Incremental from the last stored day; chains run in parallel, 10-day windows, time-boxed so a run
-// never blows the workflow timeout — the backlog catches up over the next runs.
-async function collect_l2_stablecoin_volume() {
-    if (!DUNE_API_KEY) return result.skip('No API key');
-    const today = new Date().toISOString().slice(0, 10);
-    const deadline = Date.now() + 12 * 60 * 1000;
-    const saved = [], failed = [], pending = [];
-    await Promise.all(extraSources.L2_STABLEVOL_CHAINS.map(async (chain) => {
-        const { data: last } = await supabase.from('historical_l2_stablecoin_volume')
-            .select('date').eq('chain', chain).gt('total_volume', 0).order('date', { ascending: false }).limit(1);
-        let from = last?.[0]?.date
-            ? new Date(Date.parse(last[0].date) - 2 * 864e5).toISOString().slice(0, 10)
-            : new Date(Date.now() - 1095 * 864e5).toISOString().slice(0, 10);
-        while (from < today && Date.now() < deadline) {
-            const to = new Date(Math.min(Date.parse(from) + 10 * 864e5, Date.parse(today))).toISOString().slice(0, 10);
-            try {
-                const rows = await runDuneSQL(DUNE_API_KEY, extraSources.l2StablecoinVolSQL(chain, from, to), { log: () => {}, maxWaitMs: 300000 });
-                const recs = rows.map(r => ({
-                    date: String(r.date).slice(0, 10), timestamp: Date.parse(String(r.date).slice(0, 10)), chain,
-                    total_volume: +r.total_volume || 0, usdc_volume: +r.usdc_volume || 0, usdt_volume: +r.usdt_volume || 0,
-                    dai_volume: +r.dai_volume || 0, usde_volume: +r.usde_volume || 0, tx_count: +r.tx_count || 0, source: 'dune',
-                })).filter(r => r.date < today && r.total_volume > 0);
-                // Table has no (date, chain) unique key → replace the window explicitly instead of upsert.
-                if (recs.length) {
-                    const { error: de } = await supabase.from('historical_l2_stablecoin_volume').delete()
-                        .eq('chain', chain).gte('date', from).lt('date', to);
-                    if (de) throw new Error('delete ' + de.message);
-                    const { error: ie } = await supabase.from('historical_l2_stablecoin_volume').insert(recs);
-                    if (ie) throw new Error('insert ' + ie.message);
-                    saved.push(recs.length);
-                }
-            } catch (e) { failed.push(`${chain} ${from}: ${e.message.slice(0, 80)}`); break; }
-            from = to;
-        }
-        // Time box reached before catching up: say so (silent stops looked like a frozen feed for 200 days).
-        if (from < today) { pending.push(`${chain} from ${from}`); }
-    }));
-    const n = saved.reduce((a, b) => a + b, 0);
-    console.log(`  ✓ L2 stablecoin volume +${n} chain-days${failed.length ? `, failed: ${failed.join('; ')}` : ''}${pending.length ? `, continues next run: ${pending.join(', ')}` : ''}`);
-    if (!n && failed.length) return result.fail(failed[0]);
-    return failed.length ? result.warn(n, `${failed.length} chains failed`) : result.ok(n);
-}
-
 // Remove placeholder rows that real data did not overwrite (e.g. a leftover "today" estimate).
 // Only touches rows explicitly marked synthetic; real rows are never deleted.
 async function purgeSynthetic(table, filter = (q) => q.eq('source', 'estimated')) {
@@ -2182,6 +2138,18 @@ async function collect_free_l1() {
     // The dataset publishes a day some hours after it ends, so being one day behind is normal.
     return lag <= 2 ? result.warn(r.saved, r.error) : result.fail(`stopped at ${r.last}: ${r.error}`);
 }
+
+// ETH bridged to L2, L2 DEX volume, L2 stablecoin transfers. maxLag = days the source is normally behind.
+async function freeL2Result(fill, maxLag) {
+    const r = await fill(supabase);
+    const lag = Math.floor((Date.now() - Date.parse(r.last)) / 864e5);
+    console.log(`  ✓ +${r.saved} → ${r.last}${r.error ? ` (${r.error})` : ''}`);
+    if (lag > maxLag) return result.fail(`stopped at ${r.last}: ${r.error}`);
+    return r.saved ? result.ok(r.saved) : result.skip();
+}
+const collect_free_bridge = () => freeL2Result(freeL2.fillBridge, 3);
+const collect_free_l2_dex = () => freeL2Result(freeL2.fillDex, 3);
+const collect_free_l2_stable = () => freeL2Result(freeL2.fillStable, 14);   // the dataset publishes about 8 days late
 
 // Metrics that only Dune provides. Skip the API when the table already has yesterday, and stop at one call when
 // the account has no credits (HTTP 402/403) instead of failing every query twice a day.
@@ -2683,69 +2651,6 @@ async function collect_dune_blob() {
 // L2 ETH Transfer now uses historical_l2_total_volume.native_volume_usd instead
 // Query 6352386 is no longer needed
 
-// 34. Bridge Volume (Dune)
-async function collect_dune_bridge() {
-    if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return result.skip('No API key'); }
-    
-    const rows = await fetchDuneResults(DUNE_QUERIES.BRIDGE_VOLUME, 10000);
-    if (!rows) {
-        console.log('  ⚠️ Query returned null - check query ID: ' + DUNE_QUERIES.BRIDGE_VOLUME);
-        return result.warn(0, 'Query failed');
-    }
-    if (rows.length === 0) {
-        console.log('  ⚠️ Query returned empty - check if scheduled');
-        return result.warn(0, 'No data from Dune');
-    }
-    
-    const records = rows.map(r => {
-        let dateStr = r.block_date || r.date || '';
-        if (dateStr.includes(' ')) dateStr = dateStr.split(' ')[0];
-        if (dateStr.includes('T')) dateStr = dateStr.split('T')[0];
-        return {
-            date: dateStr,
-            chain: r.chain || r.l2_name || 'unknown',
-            bridge_volume_eth: parseFloat(r.bridge_volume_eth || r.volume_eth || 0),
-            source: 'dune'
-        };
-    }).filter(r => r.date && r.bridge_volume_eth > 0);
-    
-    console.log(`  ✓ ${records.length} records`);
-    if (records.length > 0) console.log(`  📅 Latest: ${records[0].date}`);
-    const saved = await upsertBatch('historical_bridge_volume', records, 'date,chain');
-    return result.ok(saved);
-}
-
-// 35-1. L2 DEX Volume (Dune)
-async function collect_dune_l2_dex_volume() {
-    if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return result.skip('No API key'); }
-    
-    const rows = await fetchDuneResults(DUNE_QUERIES.L2_DEX_VOLUME, 15000);
-    if (!rows) {
-        console.log('  ⚠️ Query returned null - check query ID: ' + DUNE_QUERIES.L2_DEX_VOLUME);
-        return result.warn(0, 'Query failed');
-    }
-    if (rows.length === 0) {
-        console.log('  ⚠️ Query returned empty - check if scheduled');
-        return result.warn(0, 'No data from Dune');
-    }
-    
-    const records = rows.map(r => {
-        let dateStr = r.date || r.block_date || '';
-        if (dateStr.includes(' ')) dateStr = dateStr.split(' ')[0];
-        if (dateStr.includes('T')) dateStr = dateStr.split('T')[0];
-        return {
-            date: dateStr,
-            blockchain: r.blockchain || 'unknown',
-            dex_volume_usd: parseFloat(r.dex_volume_usd || 0)
-        };
-    }).filter(r => r.date && r.dex_volume_usd > 0);
-    
-    console.log(`  ✓ ${records.length} records`);
-    if (records.length > 0) console.log(`  📅 Latest: ${records[0].date}`);
-    const saved = await upsertBatch('historical_l2_dex_volume', records, 'date,blockchain');
-    return result.ok(saved);
-}
-
 // 35-2. Bridge Total Volume (Dune) - ETH + ERC-20 tokens
 async function collect_dune_bridge_total_volume() {
     if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return result.skip('No API key'); }
@@ -3022,6 +2927,9 @@ async function main() {
     results.eth_dominance = await runCollector('ETH Dominance', collect_eth_dominance, 13, 38); await sleep(500);
     results.global_mcap = await runCollector('Global MCap', collect_global_mcap, 14, 38);
     results.free_l1 = await runCollector('L1 activity (public data)', collect_free_l1, 15, 38);
+    results.free_bridge = await runCollector('ETH bridged to L2 (public data)', collect_free_bridge, 16, 38);
+    results.free_l2_dex = await runCollector('L2 DEX volume (DefiLlama)', collect_free_l2_dex, 17, 38);
+    results.free_l2_stable = await runCollector('L2 stablecoin volume (public data)', collect_free_l2_stable, 18, 38);
     
     console.log(`  ✓ Price APIs: ${((Date.now() - priceStart) / 1000).toFixed(1)}s`);
     
@@ -3071,12 +2979,9 @@ async function main() {
         const blocked = await duneBlocked().catch(e => `Dune unreachable (${e.message})`);
         const duneJobs = {
             dune_blob_fees: ['historical_blob_data', 'blob_fee_eth', collect_dune_blob],
-            dune_bridge: ['historical_bridge_volume', 'bridge_volume_eth', collect_dune_bridge],
-            dune_l2_dex_volume: ['historical_l2_dex_volume', 'dex_volume_usd', collect_dune_l2_dex_volume],
             dune_bridge_total_volume: ['historical_bridge_total_volume', 'bridge_volume_usd', collect_dune_bridge_total_volume],
             dune_l1_total_volume: ['historical_l1_total_volume', 'total_volume_usd', collect_dune_l1_total_volume],
             dune_l2_total_volume: ['historical_l2_total_volume', 'total_volume_usd', collect_dune_l2_total_volume],
-            dune_l2_stablecoin_volume: ['historical_l2_stablecoin_volume', 'total_volume', collect_l2_stablecoin_volume],
         };
         const duneNames = Object.keys(duneJobs);
         const duneResults = await Promise.all(Object.values(duneJobs).map(([t, f, fn]) =>

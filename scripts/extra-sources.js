@@ -76,21 +76,4 @@ async function l2StablecoinSupplyRecords() {
         .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-// Dune SQL: one chain, one window. Columns match historical_l2_stablecoin_volume.
-const L2_STABLEVOL_CHAINS = ['arbitrum', 'base', 'optimism', 'polygon', 'zksync', 'linea', 'scroll'];
-function l2StablecoinVolSQL(chain, fromDate, toDate) {
-    return `SELECT DATE_TRUNC('day', block_time) AS date, '${chain}' AS chain,
-  SUM(amount_usd) AS total_volume,
-  SUM(CASE WHEN symbol = 'USDC' OR symbol = 'USDC.e' OR symbol = 'USDbC' THEN amount_usd ELSE 0 END) AS usdc_volume,
-  SUM(CASE WHEN symbol = 'USDT' OR symbol = 'USDT0' OR symbol = 'USD₮0' THEN amount_usd ELSE 0 END) AS usdt_volume,
-  SUM(CASE WHEN symbol = 'DAI' THEN amount_usd ELSE 0 END) AS dai_volume,
-  SUM(CASE WHEN symbol = 'USDe' THEN amount_usd ELSE 0 END) AS usde_volume,
-  COUNT(DISTINCT tx_hash) AS tx_count
-FROM tokens.transfers
-WHERE blockchain = '${chain}' AND block_time >= DATE '${fromDate}' AND block_time < DATE '${toDate}'
-  AND symbol IN ('USDC', 'USDC.e', 'USDbC', 'USDT', 'USDT0', 'USD₮0', 'DAI', 'USDe')
-  AND amount_usd > 0 AND amount_usd < 1e10
-GROUP BY 1 ORDER BY 1`;
-}
-
-module.exports = { unzipFirst, binanceOIDay, binanceOIRange, l2StablecoinSupplyRecords, L2_STABLE_CHAINS, l2StablecoinVolSQL, L2_STABLEVOL_CHAINS, dayList };
+module.exports = { unzipFirst, binanceOIDay, binanceOIRange, l2StablecoinSupplyRecords, L2_STABLE_CHAINS, dayList };

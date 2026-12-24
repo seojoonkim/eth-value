@@ -3,7 +3,8 @@
 //  - price: Coinbase daily candles; ETH/BTC and USD conversion: mean of Coinbase hourly closes
 //  - burn, gas, whales, new addresses, stablecoins, ETH transfers: AWS public Ethereum dataset
 //  - blob count: eth_feeHistory on public RPCs
-// Not replaced here (no free source reproduces them): blob fees, all-token L1 volume, L2 and bridge volumes.
+// Not replaced here (no free source reproduces them): blob fees, all-token L1 volume, all-token L2 volume, all-asset bridge volume.
+// ETH bridges, L2 DEX and L2 stablecoins are in free-l2-sources.js.
 
 const DAY = 864e5;
 const S3 = 's3://aws-public-blockchain/v1.0/eth/';
