@@ -2627,6 +2627,8 @@
         .metric-footer span { color: var(--text-muted); }
         .metric-footer .data-end, .metric-footer .spike-note { color: var(--text-secondary); font-weight: var(--weight-medium); white-space: nowrap; }
         .metric-footer .spike-note { width: 100%; white-space: normal; }
+        .data-review-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+        .data-review-note::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #d97706; margin-right: 6px; vertical-align: 1px; }
         .metric-footer .change { font-family: var(--font-mono); font-weight: var(--weight-medium); }
         .metric-footer .change.up { color: var(--green); }
         .metric-footer .change.down { color: var(--red); }
@@ -15479,7 +15481,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     </div>
                     <div class="price-chart-footer">
                         <div style="display: flex; gap: 6px; align-items: center;">
-                            <span style="color: var(--text-muted);">CoinGecko</span>
+                            <span style="color: var(--text-muted);" data-i18n="price.sourceNote">Live CoinGecko · daily close Dune to 2026-11-10, then Coinbase</span>
                             <span class="price-chart-source" id="price-chart-source"></span>
                         </div>
                         <span class="change" id="price-change-stat">--</span>
@@ -15665,7 +15667,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     <div class="metric-footer">
                         <span>CoinGecko</span>
                         <span class="change" id="ethbtc-change">--</span>
-                        <div class="metric-desc" data-i18n="desc.ethbtc">ETH price relative to BTC. Rising ratio signals ETH strength vs Bitcoin.</div>
+                        <div class="metric-desc" data-i18n="desc.ethbtc">ETH price relative to BTC. Rising ratio signals ETH strength vs Bitcoin. Dune through 2026-11-10, then Coinbase daily averages (median gap 0.1%).</div>
                     </div>
                 </div>
 
@@ -20945,7 +20947,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'alert.cantLikeOwn': "You can't like your own post.",
                 'modal.viewReview': 'Rate & Discuss',
                 'desc.dominance': "ETH's share of total crypto market cap. Higher = ETH outperforming alts.",
-                'desc.ethbtc': "ETH price relative to BTC. Rising ratio signals ETH strength vs Bitcoin.",
+                'desc.ethbtc': "ETH price relative to BTC. Rising ratio signals ETH strength vs Bitcoin. Dune through 2026-11-10, then Coinbase daily averages (median gap 0.1%).",
+                'price.sourceNote': 'Live CoinGecko · daily close Dune to 2026-11-10, then Coinbase',
                 'desc.stablecoin': "Total stablecoin market cap. Growth indicates capital inflow to crypto.",
                 'desc.reserve': "ETH held on exchanges. Declining reserve = accumulation, bullish signal.",
                 'desc.volatility': "30-day price volatility. Lower volatility often precedes big moves.",
@@ -21007,6 +21010,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'metric.mvrvRatio': "MVRV Ratio",
                 'data.end': 'Data through {d}',
                 'chart.spike': '{d}: {v}, above the chart range',
+                'chart.dataReview': 'Data under review on {d}: L1 total volume was over 4x the days around it, so the fair value jumps. Values are shown as collected, not corrected.',
+                'chart.dataReviewTip': 'Data under review (L1 volume spike)',
                 'desc.mvrvRatio': "Market Value to Realized Value. Realized Price from Dune and, since 2026-11-11, public chain data (VWAP of all ETH transfers since 2016). >3x = overheated, <1x = undervalued.",
                 'metric.newAddresses': "New Addresses (Daily)",
                 'metric.feargreed': "Fear & Greed",
@@ -21452,7 +21457,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'alert.cantLikeOwn': '본인 글에는 좋아요를 할 수 없습니다.',
                 'modal.viewReview': '평가 & 토론',
                 'desc.dominance': "전체 크립토 시총 중 ETH 비중. 높을수록 ETH가 알트 대비 강세.",
-                'desc.ethbtc': "BTC 대비 ETH 가격. 상승하면 ETH 강세 신호.",
+                'desc.ethbtc': "BTC 대비 ETH 가격. 상승하면 ETH 강세 신호. 2026-11-10까지 Dune, 이후 Coinbase 일평균(차이 중앙값 0.1%).",
+                'price.sourceNote': '실시간 CoinGecko · 일 종가 2026-11-10까지 Dune, 이후 Coinbase',
                 'desc.stablecoin': "전체 스테이블코인 시총. 증가는 크립토 자금 유입 신호.",
                 'desc.reserve': "거래소 보유 ETH. 감소 = 축적 중, 강세 신호.",
                 'desc.volatility': "30일 가격 변동성. 낮은 변동성은 큰 움직임 전조.",
@@ -21514,6 +21520,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'metric.mvrvRatio': "MVRV 비율",
                 'data.end': '{d}까지의 데이터',
                 'chart.spike': '{d}: {v}, 차트 범위 초과',
+                'chart.dataReview': '데이터 점검 중 ({d}): 그날 L1 전체 거래량이 앞뒤 날의 4배를 넘어 적정가가 튐. 값은 보정하지 않고 수집된 그대로 표시.',
+                'chart.dataReviewTip': '데이터 점검 중 (L1 거래량 튐)',
                 'desc.mvrvRatio': "시장가치 대비 실현가치. 실현가격은 Dune, 2026-11-11부터는 공개 체인 데이터로 산출(2016년 이후 모든 ETH 이동의 거래량 가중 평균). >3x = 과열, <1x = 저평가.",
                 'metric.newAddresses': "신규 주소 (일일)",
                 'metric.feargreed': "공포 & 탐욕 지수",
@@ -21954,7 +21962,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'alert.cantLikeOwn': '不能给自己的帖子点赞。',
                 'modal.viewReview': '评分与讨论',
                 'desc.dominance': "ETH占加密总市值比例。越高=ETH跑赢山寨币。",
-                'desc.ethbtc': "ETH相对BTC价格。上涨=ETH强势信号。",
+                'desc.ethbtc': "ETH相对BTC价格。上涨=ETH强势信号。2026-11-10前为Dune，之后为Coinbase日均值（中位差0.1%）。",
+                'price.sourceNote': '实时 CoinGecko · 日收盘价 2026-11-10前为Dune，之后为Coinbase',
                 'desc.stablecoin': "稳定币总市值。增长表示资金流入加密市场。",
                 'desc.reserve': "交易所持有ETH。减少=积累中，看涨信号。",
                 'desc.volatility': "30日价格波动率。低波动常预示大行情。",
@@ -22016,6 +22025,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'metric.mvrvRatio': "MVRV比率",
                 'data.end': '数据截至 {d}',
                 'chart.spike': '{d}：{v}，超出图表范围',
+                'chart.dataReview': '数据核查中（{d}）：当日L1总交易量超过前后几天的4倍，导致公允价值跳升。数值按采集原样显示，未作修正。',
+                'chart.dataReviewTip': '数据核查中（L1交易量异常）',
                 'desc.mvrvRatio': "市值与实现价值之比。实现价格来自Dune，2026-11-11起来自公开链上数据(2016年以来所有ETH转账的成交量加权平均)。>3x = 过热，<1x = 低估。",
                 'metric.newAddresses': "新增地址 (日)",
                 'metric.feargreed': "恐惧与贪婪指数",
@@ -22468,7 +22479,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'alert.cantLikeOwn': '自分の投稿にいいねはできません。',
                 'modal.viewReview': '評価 & 議論',
                 'desc.dominance': "暗号資産時価総額に占めるETHシェア。高い＝ETHがアルト優勢。",
-                'desc.ethbtc': "BTC対ETH価格。上昇＝ETH強気シグナル。",
+                'desc.ethbtc': "BTC対ETH価格。上昇＝ETH強気シグナル。2026-11-10まではDune、以降はCoinbase日次平均（差の中央値0.1%）。",
+                'price.sourceNote': 'リアルタイム CoinGecko · 日次終値 2026-11-10まではDune、以降はCoinbase',
                 'desc.stablecoin': "ステーブルコイン総時価総額。増加＝暗号資産への資金流入。",
                 'desc.reserve': "取引所保有ETH。減少＝蓄積中、強気シグナル。",
                 'desc.volatility': "30日価格変動率。低変動は大きな動きの前兆。",
@@ -22530,6 +22542,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'metric.mvrvRatio': "MVRV比率",
                 'data.end': '{d}までのデータ',
                 'chart.spike': '{d}：{v}、グラフの範囲外',
+                'chart.dataReview': 'データ点検中（{d}）：当日のL1総取引量が前後の日の4倍を超え、適正価値が跳ね上がっています。値は補正せず収集したまま表示。',
+                'chart.dataReviewTip': 'データ点検中（L1取引量の急増）',
                 'desc.mvrvRatio': "時価総額と実現価値の比率。実現価格はDune、2026-11-11以降は公開チェーンデータで算出(2016年以降の全ETH移動の出来高加重平均)。>3x = 過熱、<1x = 割安。",
                 'metric.newAddresses': "新規アドレス (日次)",
                 'metric.feargreed': "恐怖＆貪欲指数",
@@ -22735,6 +22749,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             // Status labels set by JS (not data-i18n) re-render in the new language
             document.querySelectorAll('.data-end').forEach(n => { n.textContent = t('data.end', 'Data through {d}').replace('{d}', n.dataset.end); });
             document.querySelectorAll('.spike-note').forEach(n => { n.textContent = spikeNoteText(n); });
+            document.querySelectorAll('.data-review-note').forEach(n => { n.textContent = dataReviewNoteText(n); });
             { const ns = document.getElementById('net-supply-status');
               if (ns && ns.dataset.value && typeof renderNetSupplyStatus === 'function') renderNetSupplyStatus(parseFloat(ns.dataset.value)); }
 
@@ -27570,6 +27585,40 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
         }
         function spikeNoteText(note) {
             return t('chart.spike', '{d}: {v}, above the chart range').replace('{d}', note.dataset.day).replace('{v}', () => note.dataset.value);
+        }
+        // Days whose L1 total volume is >4x the median of the 7 days on each side (one-day aggregation spikes,
+        // e.g. 2026-09-06 11.8x). The model input is not changed; the composite chart just labels the day.
+        function dataReviewDays() {
+            const h = state.l1TotalVolumeHistory || [];
+            if (h._reviewDays && h._reviewDays.n === h.length) return h._reviewDays.set;
+            const set = new Set(), v = h.map(d => d.value);
+            for (let i = 0; i < h.length; i++) {
+                const w = v.slice(Math.max(0, i - 7), i).concat(v.slice(i + 1, i + 8)).filter(x => x > 0).sort((a, b) => a - b);
+                if (w.length < 6) continue;
+                const m = w.length % 2 ? w[(w.length - 1) / 2] : (w[w.length / 2 - 1] + w[w.length / 2]) / 2;
+                if (v[i] > 4 * m) set.add(new Date(h[i].date).toISOString().slice(0, 10));
+            }
+            h._reviewDays = { n: h.length, set };
+            return set;
+        }
+        function dataReviewNoteText(note) {
+            return t('chart.dataReview', 'Data under review on {d}').replace('{d}', () => note.dataset.days);
+        }
+        function updateDataReviewNote(dates) {
+            const area = document.querySelector('.historical-chart-area');
+            if (!area) return;
+            const set = dataReviewDays();
+            const days = [...new Set((dates || []).map(d => new Date(d).toISOString().slice(0, 10)).filter(d => set.has(d)))];
+            let note = document.getElementById('data-review-note');
+            if (!days.length) { note?.remove(); return; }
+            if (!note) {
+                note = document.createElement('div');
+                note.id = 'data-review-note';
+                note.className = 'data-review-note';
+                area.insertAdjacentElement('afterend', note);
+            }
+            note.dataset.days = days.join(', ');
+            note.textContent = dataReviewNoteText(note);
         }
         function blobFeesCardText(eth, date) {
             const px = ethUsdOn(date || new Date());
@@ -33305,6 +33354,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             
             // Store dates for tooltip
             const chartDates = sampledPrice.map(d => d.date);
+            updateDataReviewNote(chartDates);
             
             const labels = sampledPrice.map(d => fmt.chartLabel(d.date));
             
@@ -33537,6 +33587,10 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                                     const textColor = isDark ? '#e6edf3' : '#24292e';
                                     const borderColor = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
                                     let html = '<div style="color:' + textColor + ';font-size:12px;font-weight:600;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid ' + borderColor + ';">' + dateStr + '</div>';
+                                    const reviewDay = storedDates && storedDates[dataIndex] ? new Date(storedDates[dataIndex]).toISOString().slice(0, 10) : '';
+                                    if (reviewDay && dataReviewDays().has(reviewDay)) {
+                                        html += '<div class="data-review-tip" style="color:#d97706;font-size:11px;font-weight:600;margin:-2px 0 6px;">' + t('chart.dataReviewTip', 'Data under review') + '</div>';
+                                    }
                                     
                                     sortedPoints.forEach(point => {
                                         const color = point.dataset.borderColor || '#888';
