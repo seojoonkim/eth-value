@@ -89,10 +89,10 @@
     how:   { en: 'How it is calculated', ko: '계산 방법', zh: '计算方法', ja: '計算方法' },
     info:  { en: 'What is this model?', ko: '이 모델은 뭐야?', zh: '这个模型是什么？', ja: 'このモデルとは？' },
     all:   { en: 'See all 4 model families', ko: '4가지 모델 분류 전체 보기', zh: '查看全部 4 类模型', ja: '4 つのモデル分類を見る' },
-    hint:  { en: 'Tap ⓘ on any model for a plain-language explanation', ko: '모델의 ⓘ를 누르면 쉬운 설명이 나와', zh: '点击模型上的 ⓘ 查看通俗解释', ja: 'モデルの ⓘ をタップすると、やさしい説明が出る' }
+    hint:  { en: 'Tap ⓘ on any model for a plain-language explanation and its formula', ko: '모델의 ⓘ를 누르면 쉬운 설명과 계산식이 나와', zh: '点击模型上的 ⓘ 查看通俗解释和计算公式', ja: 'モデルの ⓘ をタップすると、やさしい説明と計算式が出る' }
   };
 
-  var pop = null, popFor = null;
+  var pop = null, popFor = null, popByHover = false;
   function closePop() { if (pop) { pop.remove(); pop = null; popFor = null; } }
   function openPop(btn, id) {
     if (popFor === btn) { closePop(); return; }
@@ -125,8 +125,13 @@
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'ev-eli5-btn'; b.textContent = 'i';
       b.setAttribute('aria-label', t(UI.info));
-      b.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); openPop(b, id); });
-      b.addEventListener('mouseenter', function () { if (window.matchMedia('(hover: hover)').matches && popFor !== b) openPop(b, id); });
+      // 마우스를 올려 열린 창은 첫 클릭에 닫지 않고 그대로 둔다 (공식을 여기서만 볼 수 있다)
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        if (popFor === b && popByHover) { popByHover = false; return; }
+        popByHover = false; openPop(b, id);
+      });
+      b.addEventListener('mouseenter', function () { if (window.matchMedia('(hover: hover)').matches && popFor !== b) { openPop(b, id); popByHover = true; } });
       nameEl.insertAdjacentElement('afterend', b);
     });
     document.addEventListener('click', function (ev) { if (pop && !pop.contains(ev.target)) closePop(); });

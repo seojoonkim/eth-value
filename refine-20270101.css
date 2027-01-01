@@ -1,0 +1,168 @@
+/* ETHval 첫 화면 + 모델 카드 정돈 시안 (2027-01-01)
+   범위: #valuation(첫 화면)과 #valuation-models(모델 카드 12개), 카드의 ⓘ 설명 창.
+   배경·보라색·글꼴·섹션 순서는 그대로 두고 위계, 글자 크기, 간격만 바꾼다.
+   간격은 4·8·12·16·24, 꼭 읽는 글은 14px 이상. 12px은 배지와 날짜 머리말에만 남긴다.
+   되돌리기: index.html에서 이 파일의 <link> 한 줄을 지우면 스타일은 예전으로 돌아간다. */
+
+/* ── 0. 섹션 머리 ───────────────────────────────────────── */
+html body #valuation .section-header { gap: 8px; }
+html body #valuation .ev-updated { gap: 8px; margin-top: 4px; font-size: 14px; line-height: 20px; }
+
+/* ── 1. 가격 박스: 종합 적정가치가 첫 번째 ───────────────── */
+html body #valuation .summary-layout { gap: 24px; padding-bottom: 0; }
+html body #valuation .summary-valuation-box { display: flex; flex-direction: column; gap: 0; padding: 24px; }
+html body #valuation .summary-label { font-size: 14px; letter-spacing: 0; text-transform: none; line-height: 20px; }
+html body #valuation .model-count-light { display: inline; margin: 0; font-size: 14px; }
+
+html body #valuation .summary-valuation-box > .summary-valuation-row { flex-direction: row; align-items: center; gap: 16px; min-height: 0; max-height: none; border-bottom: 0; }
+html body #valuation .summary-valuation-box > .rf-hero { flex: 1 1 auto; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding: 0 0 24px; }
+html body #valuation .rf-hero .summary-value { font-size: 48px; line-height: 56px; min-height: 56px; font-weight: 700; letter-spacing: -0.03em; }
+html body #valuation .rf-hero .summary-opportunity-wrapper { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 8px 12px; overflow: visible; }
+html body #valuation .rf-vs { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+html body #valuation .rf-hero .summary-opportunity { gap: 4px; font-size: 24px; line-height: 32px; padding: 4px 12px; letter-spacing: -0.02em; }
+html body #valuation .rf-hero #summary-signal { font-size: 16px; line-height: 24px; overflow: visible; }
+html[lang="en"] body #valuation .rf-vs { order: 3; } /* 영어 어순: +48.2% Undervalued vs Current */
+
+html body #valuation .summary-valuation-box > .rf-now { flex: 0 0 auto; padding: 16px 0; border-top: 1px solid var(--border); }
+html body #valuation .rf-now .summary-value { font-size: 20px !important; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+
+html body #valuation .summary-valuation-box > .summary-model-range-section,
+html body #valuation .summary-valuation-box > .vd { flex: 0 0 auto; margin: 0; padding: 16px 0 0; }
+html body #valuation .summary-valuation-box > .summary-model-range-section { padding-bottom: 16px; }
+html body #valuation .summary-model-range-section .summary-label { margin-bottom: 8px; }
+html body #valuation .model-range-grid { gap: 0; }
+html body #valuation .model-range-row { padding: 4px 0; gap: 12px; }
+html body #valuation .model-range-label { font-size: 14px; gap: 8px; }
+html body #valuation .model-range-badge { padding: 4px 0; line-height: 16px; }
+
+/* 모델 분포: "12개 모델"은 위의 (12 / 12 모델)과 같은 말이라 뺀다 */
+html body #valuation .vd { gap: 12px; }
+html body #valuation .vd-count { display: none; }
+html body #valuation .vd-tag { font-size: 14px; }
+html body #valuation .vd-strip { height: 76px; }
+html body #valuation .vd-legend, html body #valuation .vd-note { font-size: 14px; line-height: 20px; }
+html body #valuation .vd-leg { gap: 8px; }
+
+/* ── 2. 뉴스 영향: 한 단계 아래 ─────────────────────────── */
+html body #valuation #news-impact-strip { padding: 24px; gap: 16px; }
+html body #valuation .ni-v-head { gap: 12px; }
+html body #valuation .ni-v-head strong { font-size: 14px; line-height: 20px; }
+html body #valuation .ni-v-head span { font-size: 14px; line-height: 20px; letter-spacing: 0; text-transform: none; }
+html body #valuation .ni-v-main { gap: 12px; }
+html body #valuation .ni-v-score { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+html body #valuation .ni-v-text b { font-size: 14px; line-height: 20px; padding: 0 8px; }
+html body #valuation .ni-v-text { gap: 0; }
+html body #valuation .ni-v-text span { display: none; } /* "이번 주는 악재가 더 커요" = 바로 옆 배지·아래 막대와 같은 말 */
+html body #valuation .ni-tug { gap: 8px; }
+html body #valuation .ni-tug-bar { height: 4px; border-radius: 2px; }
+html body #valuation .ni-tug-k { font-size: 14px; line-height: 20px; }
+html body #valuation .ni-sec-k { font-size: 14px; line-height: 20px; letter-spacing: 0; text-transform: none; margin-bottom: 4px; }
+html body #valuation .ni-drvs { gap: 0; padding-top: 16px; }
+html body #valuation .ni-drv { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 32px; gap: 12px; padding: 4px 8px; margin: 0 -8px; }
+html body #valuation .ni-drv-name { gap: 8px; font-size: 14px; line-height: 20px; }
+html body #valuation .ni-drv-name i { width: 8px; height: 8px; }
+html body #valuation .ni-drv-n { font-size: 14px; line-height: 20px; white-space: nowrap; }
+html body #valuation .ni-top { padding: 12px; column-gap: 8px; row-gap: 4px; }
+html body #valuation .ni-top-k { letter-spacing: 0; text-transform: none; }
+html body #valuation .ni-top .ni-pill { padding: 0 8px; line-height: 20px; }
+html body #valuation .ni-top-t, html body #valuation .ni-top-m { font-size: 14px; line-height: 20px; }
+html body #valuation .ni-v-note { font-size: 14px; line-height: 20px; }
+html body #valuation .ni-up { gap: 0; margin-top: 0; padding-top: 16px; }
+html body #valuation .ni-up-i { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; padding: 4px 0; }
+html body #valuation .ni-up-d, html body #valuation .ni-up-n, html body #valuation .ni-up-w { font-size: 14px; line-height: 20px; }
+
+@media (max-width: 374px), (min-width: 1001px) and (max-width: 1199px) {
+  /* 좁은 칸: 14px 영어 항목 이름이 잘리지 않게 이름 칸을 넓히고 막대를 줄인다 */
+  html body #valuation .ni-drv { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) 32px; gap: 8px; }
+}
+
+/* ── 3. 소개·커뮤니티 ───────────────────────────────────── */
+html body #valuation .summary-description { gap: 16px; }
+html body #valuation .summary-description > .community-stats-box { margin: 0; padding: 16px; gap: 16px; }
+html body #valuation .community-stats-content { gap: 12px; }
+html body #valuation .community-stats-label, html body #valuation .community-stats-label strong,
+html body #valuation .community-stat-name, html body #valuation .recent-participants-label { font-size: 14px; }
+html body #valuation .community-stat { gap: 4px; }
+html body #valuation .community-recent-participants { gap: 12px; }
+html body #valuation .summary-description > .summary-signoff { margin: 0; padding: 24px; gap: 16px; }
+html body #valuation .summary-signoff .summary-cta { margin: 0; gap: 4px 12px; }
+html body #valuation .contact-link { gap: 4px; font-size: 14px; }
+html body #valuation .contact-title { font-size: 14px; }
+
+@media (min-width: 1200px) {
+  /* 본문이 2단으로 흐르는 폭: gap이 적용되지 않아 두 문단이 붙어 있었다 */
+  html body.has-sb #valuation .summary-description { column-gap: 24px; padding-top: 0; }
+  html body.has-sb #valuation .summary-description > .summary-text + .summary-text { margin-top: 12px; }
+  html body.has-sb #valuation .summary-description > .summary-signoff { margin-top: 16px; }
+  html body #valuation .community-stats-label { width: 80px; }
+  html body #valuation .community-stats-items { gap: 4px 12px; }
+}
+@media (min-width: 1200px) {
+  /* 소개문이 짧아져도 커뮤니티 박스는 원래대로 오른쪽 단에서 시작한다 */
+  html body.has-sb #valuation .summary-description > .community-stats-box { break-before: column; }
+}
+@media (min-width: 1001px) {
+  /* 가격 박스는 뉴스 박스 높이에 맞춰 늘어난다: 적정가치는 맨 위에 붙이고 남는 높이는 아래 세 묶음이 고르게 나눈다 */
+  html body #valuation .summary-valuation-box > .rf-hero { flex: 0 0 auto; }
+  html body #valuation .rf-hero .summary-value { font-size: 56px; line-height: 64px; min-height: 64px; }
+  html body #valuation .summary-valuation-box > .rf-now { flex: 1 1 auto; }
+  html body #valuation .summary-valuation-box > .summary-model-range-section,
+  html body #valuation .summary-valuation-box > .vd { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; }
+}
+@media (min-width: 1001px) and (max-width: 1199px) {
+  html body #valuation .rf-hero .summary-value { font-size: 44px; line-height: 48px; min-height: 48px; }
+  /* 3단 폭(칸당 약 300px)에서는 통계 글자를 키우면 넘친다: 예전 크기 유지 */
+  html body #valuation .community-stats-label, html body #valuation .community-stats-label strong,
+  html body #valuation .community-stat-name { font-size: 12px; }
+}
+
+/* ── 4. 모델 카드 12개 ──────────────────────────────────── */
+html body #section-valuation .ev-eli5-hint { margin: 0 0 12px; font-size: 14px; line-height: 20px; }
+html body #valuation-models { gap: 12px; }
+html body #valuation-models .valuation-model {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(84px, auto); grid-template-rows: 1fr auto auto; /* 84px: 차이 칸 폭을 고정해 카드마다 막대 길이와 기준선이 같다 */
+  grid-template-areas: "head head" "price diff" "bar toggle"; column-gap: 16px; row-gap: 8px; padding: 16px;
+}
+html body #valuation-models .model-row-1 { grid-area: head; align-items: flex-start; gap: 8px; margin: 0; }
+html body #valuation-models .model-row-2, html body #valuation-models .model-row-3 { display: contents; }
+html body #valuation-models .model-formula { display: none; } /* 공식은 ⓘ 창의 "계산 방법"이 이 글을 읽어 보여 준다 */
+html body #valuation-models .model-price { grid-area: price; align-self: center; min-width: 0; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+html body #valuation-models .model-diff { grid-area: diff; align-self: center; font-size: 16px; line-height: 20px; }
+html body #valuation-models .model-diff small { font-size: 14px; line-height: 20px; text-transform: none; }
+html body #valuation-models .model-bar-container { grid-area: bar; align-self: center; height: 24px; }
+html body #valuation-models .model-toggle { grid-area: toggle; align-self: center; justify-self: end; }
+html body #valuation-models .ev-eli5-btn { margin-left: 0; }
+
+/* ⓘ 설명 창: 공식을 볼 수 있는 유일한 자리가 되므로 14px */
+html body .ev-eli5-pop { padding: 16px; line-height: 1.5; }
+html body .ev-eli5-cat { letter-spacing: 0; text-transform: none; margin-bottom: 4px; }
+html body .ev-eli5-lead { margin-bottom: 4px; }
+html body .ev-eli5-how { font-size: 14px; margin-top: 12px; }
+html body .ev-eli5-formula { margin-top: 4px; padding: 8px 12px; font-size: 14px; }
+html body .ev-eli5-all { margin-top: 12px; font-size: 14px; }
+
+/* ── 5. 폰 ──────────────────────────────────────────────── */
+@media (max-width: 1000px) {
+  html body #valuation .summary-layout { gap: 16px; }
+  html body #valuation .summary-valuation-box > .summary-model-range-section { padding-bottom: 0; }
+}
+@media (max-width: 600px) {
+  html body #valuation .summary-valuation-box, html body #valuation #news-impact-strip { padding: 16px; }
+  html body #valuation .summary-valuation-box > .rf-hero { gap: 8px; padding-bottom: 16px; }
+  html body #valuation .rf-hero .summary-value { font-size: 44px; line-height: 48px; min-height: 48px; }
+  html body #valuation .rf-hero .summary-opportunity { font-size: 20px; line-height: 24px; }
+  html body #valuation .summary-description > .summary-signoff { padding: 16px; }
+  html body #valuation .community-stats-items { gap: 8px 12px; }
+  html body #valuation .community-recent-participants { gap: 8px; }
+
+  html body #valuation-models { gap: 8px; }
+  html body #valuation-models .valuation-model {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto auto; grid-template-areas: "head head" "price price" "diff diff" "bar toggle";
+    column-gap: 12px; row-gap: 4px; padding: 12px;
+  }
+  html body #valuation-models .model-row-1 { margin-bottom: 4px; gap: 0; }
+  html body #valuation-models .model-name { letter-spacing: -0.02em; } /* "Liquidity Premium"이 예전처럼 한 줄에 들어가게 */
+  html body #valuation-models .model-diff { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; text-align: left; letter-spacing: -0.02em; }
+  html body #valuation-models .model-diff small { display: inline; }
+  html body #valuation-models .ev-eli5-btn { margin-left: -12px; }
+}
