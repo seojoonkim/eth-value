@@ -3,7 +3,10 @@
 // Usage: node scripts/test-free-l2-total.js            rules and resume behaviour (seconds, no network)
 //        node scripts/test-free-l2-total.js --live     also rebuilds 2026-11-09 from the public sources and compares it with Dune (minutes)
 const assert = require('assert');
-const { fillL2Total, l2Day, openL2Duck, opLogs, TOKENS, FIRST_FREE_DAY } = require('./free-l2-total.js');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { awsDay, fillL2Total, l2Day, openL2Duck, opLogs, TOKENS, FIRST_FREE_DAY } = require('./free-l2-total.js');
 const { isoDay, DAY } = require('./free-l1-sources.js');
 
 function memoryDb(rows = [], { refuse = false } = {}) {
@@ -81,6 +84,36 @@ const three = (date, v = 1) => ['Base', 'Arbitrum', 'Optimism'].map(chain => ({ 
         assert(hours.every(n => n === 1800), 'blocks land in the right hour');
         await assert.rejects(opLogs('2026-11-09', { rpcs: ['https://broken.test'], maxMs: 2000, onLogs: () => {} }), /blocks missing/);
     } finally { globalThis.fetch = real; }
+
+    // A tiny day in the same file layout: one block a minute, two transactions a block, 1 ETH and 1 USDC each.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'l2-total-')) + '/', D = '2026-11-20', USDC = Object.keys(TOKENS.base)[0], WETH = '0x4200000000000000000000000000000000000006';
+    try {
+        const con = await (await require('@duckdb/node-api').DuckDBInstance.create(':memory:')).connect();
+        const all = async (sql) => (await con.runAndReadAll(sql)).getRowObjects();
+        const query = Object.assign(async (sql) => Object.fromEntries(Object.entries((await all(sql))[0]).map(([k, v]) => [k, v === null ? null : Number(v)])), { all });
+        const at = `b + 100 BLOCK_NUMBER, TIMESTAMP '${D}' + to_minutes(b) DATETIME`, rows = `range(1440) x(b), range(2) y(i)`;
+        const TABLES = {
+            transactions: `SELECT ${at}, i TRANSACTION_INDEX, 1.0 AS "VALUE", 1 STATUS FROM ${rows}`,
+            transfers: `SELECT ${at}, i LOG_INDEX, '${USDC}' TOKEN_ADDRESS, 1e6 SOURCE_VALUE FROM ${rows}`,
+            traces: `SELECT ${at}, i TRANSACTION_INDEX, p PATH, 'call' AS "TYPE", 1e18 AS "VALUE", true STATUS, 1 TRANSACTION_STATUS FROM ${rows}, (VALUES (''), ('0')) z(p)`,
+        };
+        const put = async (t, file, where = 'true') => { const d = `${dir}base/${t}/date=${D}`; fs.mkdirSync(d, { recursive: true }); await con.run(`COPY (SELECT * FROM (${TABLES[t]}) WHERE ${where}) TO '${d}/${file}.parquet' (FORMAT parquet)`); };
+        const run = () => awsDay(query, 'base', D, { root: dir, prices: async () => ({ [USDC]: Array(24).fill(1), [WETH]: Array(24).fill(10) }) });
+        const tables = Object.keys(TABLES), full = { native: 28800, total: 28800 + 57600 + 2880 };
+        for (const t of tables) await put(t, 'a');
+        let got = await run();
+        assert.deepStrictEqual([got.native, got.total, got.again], [full.native, full.total, { transfers: 0, transactions: 0, traces: 0 }]);
+        for (const t of tables) await put(t, 'b');
+        got = await run();
+        assert.deepStrictEqual([got.native, got.total, got.again], [full.native, full.total, { transfers: 2880, transactions: 2880, traces: 5760 }], 'a day published twice is counted once');
+        for (const t of tables) fs.unlinkSync(`${dir}base/${t}/date=${D}/b.parquet`);
+        for (const [t, where, what] of [['transactions', 'BLOCK_NUMBER % 100 > 0', 'missing blocks'], ['transactions', 'TRANSACTION_INDEX > 0 OR BLOCK_NUMBER % 100 > 0', 'missing transactions'],
+            ['traces', `PATH = '0' OR BLOCK_NUMBER % 20 > 0`, 'missing traces'], ['transfers', 'BLOCK_NUMBER < 1500', 'missing minutes of transfers']]) {
+            await put(t, 'a', where);
+            await assert.rejects(run(), /incomplete at the source/, `${what}: the day is left empty`);
+            await put(t, 'a');
+        }
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 
     for (const [chain, list] of Object.entries(TOKENS)) for (const [a, [symbol, dec]] of Object.entries(list)) assert(/^0x[0-9a-f]{40}$/.test(a) && symbol && dec > 0, `${chain} ${a}`);
     console.log('PASS rules');

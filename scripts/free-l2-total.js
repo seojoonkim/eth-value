@@ -71,29 +71,36 @@ async function published(query, date) {
     }
 }
 
-async function awsDay(query, chain, date) {
-    const src = (t) => `read_parquet('${SONARX_S3}${chain}/${t}/date=${date}/*.parquet')`;
-    const px = await hourlyPrices(chain, date);
+// Every row is counted once by its place on the chain: 2026-12-01 was published twice and would have doubled the day.
+async function awsDay(query, chain, date, { root = SONARX_S3, prices = hourlyPrices } = {}) {
+    const src = (t) => `read_parquet('${root}${chain}/${t}/date=${date}/*.parquet')`;
+    const px = await prices(chain, date);
     const values = Object.entries(px).flatMap(([a, hours]) => hours.map((p, h) => `('${a}',${h},${p / 10 ** TOKENS[chain][a][1]}::DOUBLE)`));
-    const minutes = `count(DISTINCT date_trunc('minute', DATETIME))`;
+    const minutes = `count(DISTINCT date_trunc('minute', t)) mins`;
     const tokens = await query(`WITH px(a, h, p) AS (VALUES ${values.join(',')}),
-        tr AS (SELECT lower(TOKEN_ADDRESS) a, hour(DATETIME) h, try_cast(SOURCE_VALUE AS DOUBLE) v FROM ${src('transfers')})
-        SELECT sum(v * p) FILTER (WHERE v * p < ${MAX_TRANSFER_USD}) usd, (SELECT ${minutes} FROM ${src('transfers')}) mins
-        FROM tr JOIN px USING (a, h) WHERE v > 0`);
+        tr AS (SELECT BLOCK_NUMBER::BIGINT b, LOG_INDEX::BIGINT i, DATETIME t, lower(TOKEN_ADDRESS) a, hour(DATETIME) h, try_cast(SOURCE_VALUE AS DOUBLE) v FROM ${src('transfers')}),
+        once AS (SELECT any_value(v * p) usd, any_value(t) t, count(*) n FROM tr JOIN px USING (a, h) WHERE v > 0 GROUP BY b, i)
+        SELECT sum(usd) FILTER (WHERE usd < ${MAX_TRANSFER_USD}) usd, ${minutes}, sum(n) - count(*) again FROM once`);
+    const txRows = await query.all(`WITH once AS (SELECT BLOCK_NUMBER::BIGINT b, TRANSACTION_INDEX::BIGINT i, any_value(DATETIME) t,
+            any_value(VALUE::DOUBLE) FILTER (WHERE STATUS = 1) v, count(*) n FROM ${src('transactions')} GROUP BY 1, 2),
+        block AS (SELECT b, any_value(t) t, sum(v) v, count(*) txs, max(i) + 1 want, sum(n) - count(*) again FROM once GROUP BY 1)
+        SELECT hour(t) h, sum(v) eth, ${minutes}, count(*) blocks, min(b) lo, max(b) hi, sum(txs) txs, sum(want) want, sum(again) again FROM block GROUP BY 1`);
+    const traceRows = await query.all(`WITH once AS (SELECT BLOCK_NUMBER::BIGINT b, TRANSACTION_INDEX::BIGINT i, PATH p, any_value(DATETIME) t,
+            any_value(VALUE::DOUBLE) / 1e18 v, count(*) n FROM ${src('traces')} WHERE VALUE > 0 AND STATUS AND TRANSACTION_STATUS = 1
+            AND coalesce(lower(TYPE), 'call') NOT IN ('delegatecall', 'callcode', 'staticcall') GROUP BY 1, 2, 3)
+        SELECT hour(t) h, ${minutes}, sum(v) eth, sum(v) FILTER (WHERE p = '') top, sum(n) - count(*) again FROM once GROUP BY 1`);
+    const sum = (a) => a.reduce((s, x) => s + x, 0), total = (rows, k) => sum(rows.map(r => Number(r[k] || 0)));
     const byHour = (rows) => rows.reduce((o, r) => { o[Number(r.h)] = Number(r.eth || 0); return o; }, Array(24).fill(0));
-    const txRows = await query.all(`SELECT hour(DATETIME) h, sum(VALUE::DOUBLE) FILTER (WHERE STATUS = 1) eth, ${minutes} mins,
-        count(DISTINCT BLOCK_NUMBER) blocks, min(BLOCK_NUMBER) lo, max(BLOCK_NUMBER) hi FROM ${src('transactions')} GROUP BY 1`);
-    const traceRows = await query.all(`SELECT hour(DATETIME) h, ${minutes} mins, sum(VALUE::DOUBLE) FILTER (WHERE VALUE > 0 AND STATUS AND TRANSACTION_STATUS = 1
-        AND coalesce(lower(TYPE), 'call') NOT IN ('delegatecall', 'callcode', 'staticcall')) / 1e18 eth FROM ${src('traces')} GROUP BY 1`);
-    const total = (rows, k) => rows.reduce((s, r) => s + Number(r[k]), 0);
     const span = Math.max(...txRows.map(r => Number(r.hi))) - Math.min(...txRows.map(r => Number(r.lo))) + 1;
-    const sent = byHour(txRows), moved = byHour(traceRows), sum = (a) => a.reduce((s, x) => s + x, 0);
-    // A half-published day must not be stored as a quiet day. Traces repeat every transaction value, so they can never be smaller.
+    const sent = byHour(txRows), moved = byHour(traceRows);
+    // A half-published day must not be stored as a quiet day: every minute, every block, every transaction of a block,
+    // and the traces must repeat the value the transactions sent.
     if (tokens.mins < 1440 || total(txRows, 'mins') < 1440 || total(traceRows, 'mins') < 1440) throw new Error(`${chain} ${date}: incomplete at the source`);
-    if (total(txRows, 'blocks') < span * 0.999) throw new Error(`${chain} ${date}: incomplete at the source, blocks missing`);
-    if (!(sum(moved) >= sum(sent) * 0.99) || !(tokens.usd > 0)) throw new Error(`${chain} ${date}: incomplete at the source, traces or transfers`);
+    if (total(txRows, 'blocks') < span * 0.999 || total(txRows, 'txs') < total(txRows, 'want') * 0.999) throw new Error(`${chain} ${date}: incomplete at the source, blocks or transactions missing`);
+    if (!(total(traceRows, 'top') >= sum(sent) * 0.99) || !(tokens.usd > 0)) throw new Error(`${chain} ${date}: incomplete at the source, traces or transfers`);
     const eth = px[WETH[chain]], native = sum(sent) * sum(eth) / 24;
-    return { native, total: native + moved.reduce((s, x, h) => s + x * eth[h], 0) + tokens.usd };
+    return { native, total: native + moved.reduce((s, x, h) => s + x * eth[h], 0) + tokens.usd,
+        again: { transfers: tokens.again, transactions: total(txRows, 'again'), traces: total(traceRows, 'again') } };
 }
 
 // Keyless endpoints that serve past logs. One that refuses rests, and its blocks go to the others.

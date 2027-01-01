@@ -1,0 +1,42 @@
+# TEMPORARY, branch l2src-20270101 only. Reads public data and writes an artifact. No secrets, no database.
+name: TMP L2 preview
+on:
+  push:
+    branches: [l2src-20270101]
+permissions:
+  contents: read
+concurrency:
+  group: tmp-l2-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        days: ['2026-11-30', '2026-12-01', '2026-12-02']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/test-free-l2-total.js
+      - name: Audit and preview
+        env:
+          AGAIN_DAY: '2026-12-01'
+        run: node scripts/tmp-l2-audit.js out ${{ matrix.days }}
+      - name: Name
+        if: always()
+        id: n
+        run: echo "n=$(echo '${{ matrix.days }}' | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: l2-${{ steps.n.outputs.n }}
+          path: out/
+          retention-days: 14
