@@ -41,8 +41,8 @@ async function audit(q, chain, date) {
         SELECT count(*) n_rows, count(DISTINCT h) by_hash, count(*) FILTER (WHERE st = 1) ok_rows, (SELECT sum(c) FROM k) by_block_index, (SELECT sum(want) FROM k) want, (SELECT count(*) FROM k) blocks, min(b) lo, max(b) hi,
         min(t)::VARCHAR first_t, max(t)::VARCHAR last_t, count(DISTINCT f) batches, count(*) FILTER (WHERE i IS NULL OR b IS NULL) no_key FROM x`))[0]);
     out.traces = num((await q.all(`WITH x AS (SELECT BLOCK_NUMBER::BIGINT b, TRANSACTION_INDEX::BIGINT i, PATH p, VALUE::DOUBLE v, TRANSACTION_STATUS::INT ts, STATUS s, coalesce(lower(TYPE), 'call') ty, ${batch} f FROM ${src('traces')})
-        SELECT count(*) n_rows, count(DISTINCT b) blocks, min(b) lo, max(b) hi, count(DISTINCT f) batches, count(*) FILTER (WHERE p = '') top_rows, count(DISTINCT b * 100000 + i) FILTER (WHERE p = '') top_calls, count(DISTINCT b * 100000 + i) FILTER (WHERE p = '' AND ts = 1) top_ok,
-        count(DISTINCT (b, i, p)) FILTER (WHERE v > 0 AND s AND ts = 1 AND ty NOT IN ('delegatecall', 'callcode', 'staticcall')) moved_keys,
+        SELECT count(*) n_rows, count(DISTINCT b) blocks, min(b) lo, max(b) hi, count(DISTINCT f) batches, count(*) FILTER (WHERE p = '') top_rows, count(DISTINCT b * 100000 + i) FILTER (WHERE p = '') top_calls, count(*) FILTER (WHERE p = '' AND ts = 1) top_ok,
+        count(*) FILTER (WHERE v > 0 AND s AND ts = 1 AND ty NOT IN ('delegatecall', 'callcode', 'staticcall')) moved_rows,
         count(*) FILTER (WHERE v > 0) value_rows, count(DISTINCT (b, i, p)) FILTER (WHERE v > 0) value_keys, count(*) FILTER (WHERE v > 0 AND (p IS NULL OR i IS NULL OR b IS NULL)) no_key FROM x`))[0]);
     // The same sample on a public node: 24 ranges, one in every hour of the day.
     const { lo, hi } = out.transactions, hour = (hi - lo + 1) / 24, len = chain === 'base' ? 10 : 20;
