@@ -12,6 +12,7 @@ const fallbackSources = require('./fallback-sources.js');
 const freeL1 = require('./free-l1-sources.js');
 const freeL2 = require('./free-l2-sources.js');
 const freeL1Total = require('./free-l1-total.js');
+const freeL2Total = require('./free-l2-total.js');
 const { normalizeParagraphs } = require('./commentary-format.js');
 const extraSources = require('./extra-sources.js');
 
@@ -1392,7 +1393,6 @@ const DUNE_QUERIES = {
     
     // New queries
     L1_TOTAL_VOLUME: 6386589,     // L1 Total Volume (ETH + ERC-20) - for NVT
-    L2_TOTAL_VOLUME: 6386591,     // L2 Total Volume (all chains)
     L2_DEX_VOLUME: 6395472,       // L2 DEX Volume (all chains)
     BRIDGE_TOTAL_VOLUME: 6395474  // Bridge Total Volume (ETH + ERC-20)
 };
@@ -2161,6 +2161,7 @@ async function collect_free_l1_total() {
 const collect_free_bridge = () => freeL2Result(freeL2.fillBridge, 3);
 const collect_free_l2_dex = () => freeL2Result(freeL2.fillDex, 3);
 const collect_free_l2_stable = () => freeL2Result(freeL2.fillStable, 14);   // the dataset publishes about 8 days late
+const collect_free_l2_total = () => freeL2Result(freeL2Total.fillL2Total, 14);   // same dataset for Base and Arbitrum
 
 // Metrics that only Dune provides. Skip the API when the table already has yesterday, and stop at one call when
 // the account has no credits (HTTP 402/403) instead of failing every query twice a day.
@@ -2660,63 +2661,7 @@ async function collect_dune_bridge_total_volume() {
     return result.ok(saved);
 }
 
-// 35-4. L2 Total Volume (Dune) - All L2 chains ETH + tokens
-async function collect_dune_l2_total_volume() {
-    if (!DUNE_API_KEY) { console.log('  ⏭️ Skipped - No API key'); return result.skip('No API key'); }
-
-    // Saved query 6386591 fails on Dune ("too many stages") because it rescans every chain since 2022.
-    // History (2022-01 → now) is already stored, so the per-chain incremental SQL is the primary path:
-    // it reruns the same method from the last stored day. Only if it fails do we try the saved query.
-    {
-        try {
-            const { collectL2Range } = require('./dune-l2-recent.js');
-            const today = new Date().toISOString().slice(0, 10);
-            // Window: from the last stored day (minus overlap) — fills the whole gap on the first run, a few days after.
-            const { data: lastRow } = await supabase.from('historical_l2_total_volume').select('date').order('date', { ascending: false }).limit(1);
-            const lastDate = lastRow && lastRow[0] ? lastRow[0].date : '2026-01-01';
-            const fromDate = new Date(Math.max(Date.parse(lastDate), Date.now() - 400 * 864e5)).toISOString().slice(0, 10);
-            console.log(`  ↪ L2 total volume ${fromDate} → ${today} (last stored ${lastDate}), per chain/31d chunks`);
-            const { rows: l2rows, failures } = await collectL2Range(DUNE_API_KEY, fromDate, today);
-            if (failures.length) console.log(`  ⚠️ L2 chunks failed (${failures.length}): ${failures.slice(0, 3).join(' | ')}`);
-            const all = l2rows
-                .map(r => ({
-                    date: String(r.date).slice(0, 10),
-                    chain: r.chain,
-                    total_volume_usd: parseFloat(r.total_volume_usd || 0),
-                    native_volume_usd: parseFloat(r.native_volume_usd || 0)
-                }))
-                .filter(r => r.date && r.date < today && (r.total_volume_usd > 0 || r.native_volume_usd > 0));
-            // The page adds the chains up: keep a day only when the three chains that make up 99.9% are all there.
-            const has = new Set(all.map(r => `${r.date} ${r.chain}`));
-            const recent = all.filter(r => ['Base', 'Arbitrum', 'Optimism'].every(c => has.has(`${r.date} ${c}`)));
-            if (!recent.length) return result.warn(0, `no complete day (${failures.length} chain windows failed)`);
-            console.log(`  ✓ ${recent.length} records (incremental SQL, latest ${recent.reduce((m, r) => (r.date > m ? r.date : m), '')})`);
-            const saved = await upsertBatch('historical_l2_total_volume', recent, 'date,chain');
-            return failures.length ? result.warn(saved, `${failures.length} chain windows failed`) : result.ok(saved);
-        } catch (e) {
-            console.log(`  ⚠️ L2 total volume incremental SQL failed: ${e.message} → trying saved query`);
-        }
-    }
-    const rows = await fetchDuneResults(DUNE_QUERIES.L2_TOTAL_VOLUME, 15000);
-    if (!rows || !rows.length) return result.fail(`incremental SQL and saved query ${DUNE_QUERIES.L2_TOTAL_VOLUME} both failed`);
-
-    const records = rows.map(r => {
-        let dateStr = r.date || r.block_date || '';
-        if (dateStr.includes(' ')) dateStr = dateStr.split(' ')[0];
-        if (dateStr.includes('T')) dateStr = dateStr.split('T')[0];
-        return {
-            date: dateStr,
-            chain: r.chain || r.blockchain || 'unknown',
-            total_volume_usd: parseFloat(r.total_volume_usd || 0),
-            native_volume_usd: parseFloat(r.native_volume_usd || r.eth_volume_usd || 0)
-        };
-    }).filter(r => r.date && (r.total_volume_usd > 0 || r.native_volume_usd > 0));
-
-    console.log(`  ✓ ${records.length} records`);
-    if (records.length > 0) console.log(`  📅 Latest: ${records[0].date}`);
-    const saved = await upsertBatch('historical_l2_total_volume', records, 'date,chain');
-    return result.ok(saved);
-}
+// 35-4. L2 Total Volume: free-l2-total.js since 2026-11-11 (the Dune query needs a paid account)
 
 // 35-5. Daily Issuance (calculated from ETH supply changes)
 async function collect_daily_issuance() {
@@ -2881,6 +2826,7 @@ async function main() {
     results.free_bridge = await runCollector('ETH bridged to L2 (public data)', collect_free_bridge, 16, 38);
     results.free_l2_dex = await runCollector('L2 DEX volume (DefiLlama)', collect_free_l2_dex, 17, 38);
     results.free_l2_stable = await runCollector('L2 stablecoin volume (public data)', collect_free_l2_stable, 18, 38);
+    results.free_l2_total = await runCollector('L2 total volume (public data)', collect_free_l2_total, 18, 38);
     
     console.log(`  ✓ Price APIs: ${((Date.now() - priceStart) / 1000).toFixed(1)}s`);
     
@@ -2930,7 +2876,6 @@ async function main() {
         const blocked = await duneBlocked().catch(e => `Dune unreachable (${e.message})`);
         const duneJobs = {
             dune_bridge_total_volume: ['historical_bridge_total_volume', 'bridge_volume_usd', collect_dune_bridge_total_volume],
-            dune_l2_total_volume: ['historical_l2_total_volume', 'total_volume_usd', collect_dune_l2_total_volume],
         };
         const duneNames = Object.keys(duneJobs);
         const duneResults = await Promise.all(Object.values(duneJobs).map(([t, f, fn]) =>
