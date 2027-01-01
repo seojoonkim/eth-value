@@ -167,7 +167,8 @@ const MODEL_CONSTANTS = {
 - **한계**: 유통속도 6은 ETH 전송 데이터에서 경험적으로 도출, USD M1(~5.5배)에 벤치마크
 
 #### 9. Ecosystem Settlement (MV=PQ)
-- **공식**: `(L1 Total Vol + L2 Total Vol) × 365 ÷ Ecosystem Velocity ÷ Supply`
+- **공식**: `(L1 Total Vol 7D Median + L2 Total Vol) × 365 ÷ Ecosystem Velocity ÷ Supply`
+- **L1 입력**: 완료된 최근 7일의 중앙값(`l1VolumeMedian7d`, 검사 `node scripts/test-l1-median.js`). L1 지표 카드는 하루 값 그대로
 - **데이터 소스**: Dune Analytics (L1/L2 전체 토큰 전송량)
 - **논거**: MV=PQ로 이더리움을 정산 인프라로 측정. 생태계의 모든 토큰 활동 계산: 스테이블코인, DeFi 토큰, NFT - 네이티브 ETH만이 아님. 글로벌 정산 레이어로서 이더리움의 총 경제 처리량 포착. 유통속도 150은 스테이블코인 회전율(~80배/년, McKinsey)에서 도출, 고빈도 DeFi 스왑으로 상향 조정, 봇/MEV 제거(Visa 연구 70-93%)로 하향 조정. ETH Monetary보다 높은 유통속도는 더 빠르게 움직이는 토큰 경제 반영.
 - **한계**: 유통속도 150 = 스테이블코인 회전율(~80/년) × 2배 DeFi 배수, BlockSci 4배 자체 회전 조정으로 검증
