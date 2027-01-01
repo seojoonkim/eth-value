@@ -72,6 +72,7 @@ async function published(query, date) {
 }
 
 // Every row is counted once by its place on the chain: 2026-12-01 was published twice and would have doubled the day.
+// A transfer needs the token in its key, because the files also list ETH transfers under log numbers of their own.
 async function awsDay(query, chain, date, { root = SONARX_S3, prices = hourlyPrices } = {}) {
     const src = (t) => `read_parquet('${root}${chain}/${t}/date=${date}/*.parquet')`;
     const px = await prices(chain, date);
@@ -79,12 +80,12 @@ async function awsDay(query, chain, date, { root = SONARX_S3, prices = hourlyPri
     const minutes = `count(DISTINCT date_trunc('minute', t)) mins`;
     const tokens = await query(`WITH px(a, h, p) AS (VALUES ${values.join(',')}),
         tr AS (SELECT BLOCK_NUMBER::BIGINT b, LOG_INDEX::BIGINT i, DATETIME t, lower(TOKEN_ADDRESS) a, hour(DATETIME) h, try_cast(SOURCE_VALUE AS DOUBLE) v FROM ${src('transfers')}),
-        once AS (SELECT any_value(v * p) usd, any_value(t) t, count(*) n FROM tr JOIN px USING (a, h) WHERE v > 0 GROUP BY b, i)
+        once AS (SELECT any_value(v * p) usd, any_value(t) t, count(*) n FROM tr JOIN px USING (a, h) WHERE v > 0 GROUP BY b, i, a)
         SELECT sum(usd) FILTER (WHERE usd < ${MAX_TRANSFER_USD}) usd, ${minutes}, sum(n) - count(*) again FROM once`);
     const txRows = await query.all(`WITH once AS (SELECT BLOCK_NUMBER::BIGINT b, TRANSACTION_INDEX::BIGINT i, any_value(DATETIME) t,
             any_value(VALUE::DOUBLE) FILTER (WHERE STATUS = 1) v, count(*) n FROM ${src('transactions')} GROUP BY 1, 2),
-        block AS (SELECT b, any_value(t) t, sum(v) v, count(*) txs, max(i) + 1 want, sum(n) - count(*) again FROM once GROUP BY 1)
-        SELECT hour(t) h, sum(v) eth, ${minutes}, count(*) blocks, min(b) lo, max(b) hi, sum(txs) txs, sum(want) want, sum(again) again FROM block GROUP BY 1`);
+        block AS (SELECT b, any_value(t) t, sum(v) v, sum(n) - count(*) again FROM once GROUP BY 1)
+        SELECT hour(t) h, sum(v) eth, ${minutes}, count(*) blocks, min(b) lo, max(b) hi, sum(again) again FROM block GROUP BY 1`);
     const traceRows = await query.all(`WITH once AS (SELECT BLOCK_NUMBER::BIGINT b, TRANSACTION_INDEX::BIGINT i, PATH p, any_value(DATETIME) t,
             any_value(VALUE::DOUBLE) / 1e18 v, count(*) n FROM ${src('traces')} WHERE VALUE > 0 AND STATUS AND TRANSACTION_STATUS = 1
             AND coalesce(lower(TYPE), 'call') NOT IN ('delegatecall', 'callcode', 'staticcall') GROUP BY 1, 2, 3)
@@ -93,11 +94,11 @@ async function awsDay(query, chain, date, { root = SONARX_S3, prices = hourlyPri
     const byHour = (rows) => rows.reduce((o, r) => { o[Number(r.h)] = Number(r.eth || 0); return o; }, Array(24).fill(0));
     const span = Math.max(...txRows.map(r => Number(r.hi))) - Math.min(...txRows.map(r => Number(r.lo))) + 1;
     const sent = byHour(txRows), moved = byHour(traceRows);
-    // A half-published day must not be stored as a quiet day: every minute, every block, every transaction of a block,
-    // and the traces must repeat the value the transactions sent.
+    // A half-published day must not be stored as a quiet day: every minute and every block must be there, and the
+    // traces must repeat the value the transactions sent. Failed transactions are not in the files, so gaps in their numbers are normal.
     if (tokens.mins < 1440 || total(txRows, 'mins') < 1440 || total(traceRows, 'mins') < 1440) throw new Error(`${chain} ${date}: incomplete at the source`);
-    if (total(txRows, 'blocks') < span * 0.999 || total(txRows, 'txs') < total(txRows, 'want') * 0.999) throw new Error(`${chain} ${date}: incomplete at the source, blocks or transactions missing`);
-    if (!(total(traceRows, 'top') >= sum(sent) * 0.99) || !(tokens.usd > 0)) throw new Error(`${chain} ${date}: incomplete at the source, traces or transfers`);
+    if (total(txRows, 'blocks') < span * 0.999) throw new Error(`${chain} ${date}: incomplete at the source, blocks missing`);
+    if (!(Math.abs(total(traceRows, 'top') / sum(sent) - 1) <= 0.01) || !(tokens.usd > 0)) throw new Error(`${chain} ${date}: incomplete at the source, traces or transfers`);
     const eth = px[WETH[chain]], native = sum(sent) * sum(eth) / 24;
     return { native, total: native + moved.reduce((s, x, h) => s + x * eth[h], 0) + tokens.usd,
         again: { transfers: tokens.again, transactions: total(txRows, 'again'), traces: total(traceRows, 'again') } };

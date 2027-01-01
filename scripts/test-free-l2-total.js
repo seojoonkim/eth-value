@@ -94,7 +94,7 @@ const three = (date, v = 1) => ['Base', 'Arbitrum', 'Optimism'].map(chain => ({ 
         const at = `b + 100 BLOCK_NUMBER, TIMESTAMP '${D}' + to_minutes(b) DATETIME`, rows = `range(1440) x(b), range(2) y(i)`;
         const TABLES = {
             transactions: `SELECT ${at}, i TRANSACTION_INDEX, 1.0 AS "VALUE", 1 STATUS FROM ${rows}`,
-            transfers: `SELECT ${at}, i LOG_INDEX, '${USDC}' TOKEN_ADDRESS, 1e6 SOURCE_VALUE FROM ${rows}`,
+            transfers: `SELECT ${at}, i LOG_INDEX, a TOKEN_ADDRESS, 1e6 SOURCE_VALUE FROM ${rows}, (VALUES ('0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'), ('${USDC}')) z(a)`,   // ETH rows reuse log numbers
             traces: `SELECT ${at}, i TRANSACTION_INDEX, p PATH, 'call' AS "TYPE", 1e18 AS "VALUE", true STATUS, 1 TRANSACTION_STATUS FROM ${rows}, (VALUES (''), ('0')) z(p)`,
         };
         const put = async (t, file, where = 'true') => { const d = `${dir}base/${t}/date=${D}`; fs.mkdirSync(d, { recursive: true }); await con.run(`COPY (SELECT * FROM (${TABLES[t]}) WHERE ${where}) TO '${d}/${file}.parquet' (FORMAT parquet)`); };
@@ -107,7 +107,7 @@ const three = (date, v = 1) => ['Base', 'Arbitrum', 'Optimism'].map(chain => ({ 
         got = await run();
         assert.deepStrictEqual([got.native, got.total, got.again], [full.native, full.total, { transfers: 2880, transactions: 2880, traces: 5760 }], 'a day published twice is counted once');
         for (const t of tables) fs.unlinkSync(`${dir}base/${t}/date=${D}/b.parquet`);
-        for (const [t, where, what] of [['transactions', 'BLOCK_NUMBER % 100 > 0', 'missing blocks'], ['transactions', 'TRANSACTION_INDEX > 0 OR BLOCK_NUMBER % 100 > 0', 'missing transactions'],
+        for (const [t, where, what] of [['transactions', 'BLOCK_NUMBER % 100 > 0', 'missing blocks'], ['transactions', 'TRANSACTION_INDEX > 0 OR BLOCK_NUMBER % 20 > 0', 'missing transactions'],
             ['traces', `PATH = '0' OR BLOCK_NUMBER % 20 > 0`, 'missing traces'], ['transfers', 'BLOCK_NUMBER < 1500', 'missing minutes of transfers']]) {
             await put(t, 'a', where);
             await assert.rejects(run(), /incomplete at the source/, `${what}: the day is left empty`);
