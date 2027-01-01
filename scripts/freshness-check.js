@@ -47,10 +47,11 @@ const TABLES = {
 };
 
 // Columns that can stop while the table's newest row stays current: the newest row WITH a value must be recent.
-// L2 total and bridge total are the two feeds that still need a paid Dune account.
+// L2 total comes from the same public dataset as the L2 stablecoin volume, about 8 days late.
+// Bridge total still needs a paid Dune account and has stopped at 2026-11-10: its limit stays, so this check keeps failing.
 const FIELDS = {
     historical_blob_data: ['blob_fee_eth', 4], historical_l1_total_volume: ['total_volume_usd', 4],
-    historical_l2_total_volume: ['total_volume_usd', 4], historical_bridge_total_volume: ['bridge_volume_usd', 4],
+    historical_l2_total_volume: ['total_volume_usd', 14], historical_bridge_total_volume: ['bridge_volume_usd', 4],
 };
 
 // Multi-chain tables: every listed chain must be current, not just the newest row.

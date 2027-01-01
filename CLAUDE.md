@@ -162,14 +162,14 @@ const MODEL_CONSTANTS = {
 
 #### 8. ETH Monetary (MV=PQ)
 - **공식**: `(L1 ETH Vol + L2 ETH Vol) × 365 ÷ ETH Velocity ÷ Supply`
-- **데이터 소스**: Dune Analytics (L1/L2 ETH 전송량)
+- **데이터 소스**: 2026-11-10까지 Dune Analytics, 이후 공개 체인 데이터. L2는 Base와 Arbitrum만(Optimism의 ETH 직접 전송은 무료로 받을 곳이 없어 비워 둠)
 - **논거**: 교환 방정식(MV=PQ)으로 ETH를 화폐로 측정. L1/L2의 네이티브 ETH 전송만 계산 - 스테이블코인, DeFi 토큰 제외. ETH의 직접적 화폐 기능을 이더리움의 광범위한 정산 활동과 분리. 유통속도 6은 ETH의 가치저장 특성 반영: 28% 스테이킹 잠금, ETF 후 기관 축적, 장기 보유자 행동. USD M1 유통속도(~5.5배) 및 학술 연구(연간 4-6배)와 일치.
 - **한계**: 유통속도 6은 ETH 전송 데이터에서 경험적으로 도출, USD M1(~5.5배)에 벤치마크
 
 #### 9. Ecosystem Settlement (MV=PQ)
 - **공식**: `(L1 Total Vol 7D Median + L2 Total Vol) × 365 ÷ Ecosystem Velocity ÷ Supply`
 - **L1 입력**: 완료된 최근 7일의 중앙값(`l1VolumeMedian7d`, 검사 `node scripts/test-l1-median.js`). L1 지표 카드는 하루 값 그대로
-- **데이터 소스**: Dune Analytics (L1/L2 전체 토큰 전송량)
+- **데이터 소스**: 2026-11-10까지 Dune Analytics, 이후 공개 체인 데이터(`scripts/free-l1-total.js`, `scripts/free-l2-total.js`). L2는 Base·Arbitrum(AWS 공개 데이터, 약 8일 늦음)과 Optimism(공개 RPC)의 주요 토큰, 목록은 `scripts/l2-total-tokens.json`. 검사 `node scripts/test-free-l2-total.js`
 - **논거**: MV=PQ로 이더리움을 정산 인프라로 측정. 생태계의 모든 토큰 활동 계산: 스테이블코인, DeFi 토큰, NFT - 네이티브 ETH만이 아님. 글로벌 정산 레이어로서 이더리움의 총 경제 처리량 포착. 유통속도 150은 스테이블코인 회전율(~80배/년, McKinsey)에서 도출, 고빈도 DeFi 스왑으로 상향 조정, 봇/MEV 제거(Visa 연구 70-93%)로 하향 조정. ETH Monetary보다 높은 유통속도는 더 빠르게 움직이는 토큰 경제 반영.
 - **한계**: 유통속도 150 = 스테이블코인 회전율(~80/년) × 2배 DeFi 배수, BlockSci 4배 자체 회전 조정으로 검증
 
@@ -213,9 +213,9 @@ const MODEL_CONSTANTS = {
 | Blob 수수료 | Dune Analytics | P/S, Fee Yield |
 | 스테이블코인 공급 | DefiLlama | App Capital |
 | L1 ETH 전송량 | Dune Analytics | ETH Monetary |
-| L2 ETH 전송량 | Dune Analytics | ETH Monetary |
+| L2 ETH 전송량 | AWS 공개 데이터 (2026-11-10까지 Dune) | ETH Monetary |
 | L1 전체 볼륨 | Dune Analytics | Ecosystem Settlement |
-| L2 전체 볼륨 | Dune Analytics | Ecosystem Settlement |
+| L2 전체 볼륨 | AWS 공개 데이터, Optimism RPC (2026-11-10까지 Dune) | Ecosystem Settlement |
 | DeFi 내 ETH | DefiLlama | Liquidity Premium |
 
 ---

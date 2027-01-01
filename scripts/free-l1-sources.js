@@ -124,11 +124,11 @@ async function blobDay(lo, hi) {
 
 // A remote read can hang without an error (2026-12-24: one query held the collector for 40 minutes), so each query
 // has a time limit. After a timeout the old connection may still be stuck: retry once on a new one.
-async function openDuck({ limitMs = 4 * 60000 } = {}) {
+async function openDuck({ limitMs = 4 * 60000, settings = '' } = {}) {
     const { DuckDBInstance } = require('@duckdb/node-api');
     const connect = async () => {
         const con = await (await DuckDBInstance.create(':memory:')).connect();
-        await con.run("INSTALL httpfs; LOAD httpfs; SET s3_region='us-east-2';");
+        await con.run(`INSTALL httpfs; LOAD httpfs; SET s3_region='us-east-2'; ${settings}`);
         return con;
     };
     let con = await connect();
