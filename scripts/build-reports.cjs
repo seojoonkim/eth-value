@@ -11,7 +11,8 @@
  * value band chart); gap = close / composite − 1; zone = band of fv-band.js (edges −50/−25/0/+25/+50/+100 %).
  * Month change = month-end day vs the last day of the previous month (both must be in the stored window, so a
  * month is only built when its baseline day exists). The current month is "month to date" through the last
- * complete day. Days without a value are left out; nothing is estimated, filled or carried forward.
+ * complete day. Days without a value are left out. An input not final for a day uses its latest earlier value
+ * (see build-model-pages.cjs), so the same stored data always gives the same report.
  */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -43,7 +44,7 @@ const R = {
         days: n => `${n} d`, zoneNow: z => `Ended in the ${z} band.`, gapRange: (a, b) => `Gap range in the month: ${a} to ${b}.`,
         chart: 'Daily composite fair value vs ETH close', chartLead: (a, b) => `Composite fair value (purple) and ETH close (grey), ${a} – ${b}.`,
         method: 'How this page is made',
-        methodText: n => `Composite = simple average of the models that have a stored value that day (${n} models; the same rule as the 01.3 fair value band chart). Band edges = composite × 0.5 / 0.75 / 1.0 / 1.25 / 1.5 / 2.0. Past values are recomputed from the stored daily data with the current model formulas and constants, so they can differ from what the live page showed on that day. Days without data are left out, never filled.`,
+        methodText: n => `Composite = simple average of the models that have a stored value that day (${n} models; the same rule as the 01.3 fair value band chart). Band edges = composite × 0.5 / 0.75 / 1.0 / 1.25 / 1.5 / 2.0. Past values are recomputed from the stored daily data with the current model formulas and constants, so they can differ from what the live page showed on that day. An input not final for the last day uses its latest earlier value. Days without a model value are left out.`,
         built: b => `Built ${b} UTC.`, prev: 'Previous month', next: 'Next month', all: 'All months', live: 'Open the live dashboard',
         below: 'below −50%', above: 'above +100%', disclaimer: 'Model output, not investment advice.', months: 'Month', endDay: 'End day' },
   ko: { lang: '한국어', home: '대시보드', hub: '월간 밸류에이션 리포트', title: ym => `ETH 밸류에이션 리포트 — ${monthName('ko', ym)}`,
@@ -59,7 +60,7 @@ const R = {
         days: n => `${n}일`, zoneNow: z => `월말 기준 ${z} 구간.`, gapRange: (a, b) => `이번 달 괴리율 범위: ${a} ~ ${b}.`,
         chart: '일별 합성 적정가와 ETH 종가', chartLead: (a, b) => `합성 적정가(보라)와 ETH 종가(회색), ${a} – ${b}.`,
         method: '이 페이지를 만드는 방법',
-        methodText: n => `합성 적정가 = 그날 저장된 값이 있는 모델의 단순 평균(${n}개 모델, 01.3 적정가 밴드 차트와 같은 규칙). 밴드 경계 = 합성 적정가 × 0.5 / 0.75 / 1.0 / 1.25 / 1.5 / 2.0. 과거 값은 저장된 일별 데이터를 지금의 모델 공식·상수로 다시 계산한 값이라, 그날 실시간 화면에 보였던 값과 다를 수 있습니다. 데이터가 없는 날은 빼고 채우지 않습니다.`,
+        methodText: n => `합성 적정가 = 그날 저장된 값이 있는 모델의 단순 평균(${n}개 모델, 01.3 적정가 밴드 차트와 같은 규칙). 밴드 경계 = 합성 적정가 × 0.5 / 0.75 / 1.0 / 1.25 / 1.5 / 2.0. 과거 값은 저장된 일별 데이터를 지금의 모델 공식·상수로 다시 계산한 값이라, 그날 실시간 화면에 보였던 값과 다를 수 있습니다. 마지막 날 값이 아직 확정되지 않은 입력은 그 전의 가장 최근 값을 쓰고, 모델 값이 없는 날은 뺍니다.`,
         built: b => `${b} UTC 생성.`, prev: '이전 달', next: '다음 달', all: '전체 달', live: '실시간 대시보드 열기',
         below: '−50% 아래', above: '+100% 위', disclaimer: '모델 계산값이며 투자 조언이 아닙니다.', months: '월', endDay: '기준일' },
   zh: { lang: '中文', home: '仪表盘', hub: '月度估值报告', title: ym => `ETH 估值报告 — ${monthName('zh', ym)}`,
@@ -75,7 +76,7 @@ const R = {
         days: n => `${n} 天`, zoneNow: z => `月末位于 ${z} 区间。`, gapRange: (a, b) => `本月偏离率范围：${a} 至 ${b}。`,
         chart: '每日综合公允价值与 ETH 收盘价', chartLead: (a, b) => `综合公允价值（紫）与 ETH 收盘价（灰），${a} – ${b}。`,
         method: '本页的生成方法',
-        methodText: n => `综合公允价值 = 当日有存储数值的模型的简单平均（${n} 个模型，与 01.3 公允价值区间带图规则相同）。区间边界 = 综合值 × 0.5 / 0.75 / 1.0 / 1.25 / 1.5 / 2.0。过去的数值是用当前模型公式与常数对存储的每日数据重新计算的，可能与当日实时页面显示的数值不同。无数据的日期不计入，不做填补。`,
+        methodText: n => `综合公允价值 = 当日有存储数值的模型的简单平均（${n} 个模型，与 01.3 公允价值区间带图规则相同）。区间边界 = 综合值 × 0.5 / 0.75 / 1.0 / 1.25 / 1.5 / 2.0。过去的数值是用当前模型公式与常数对存储的每日数据重新计算的，可能与当日实时页面显示的数值不同。最后一天尚未确定的输入使用此前最近的数值；没有模型数值的日期不计入。`,
         built: b => `于 ${b} UTC 生成。`, prev: '上个月', next: '下个月', all: '全部月份', live: '打开实时仪表盘',
         below: '低于 −50%', above: '高于 +100%', disclaimer: '模型计算结果，不构成投资建议。', months: '月份', endDay: '基准日' },
   ja: { lang: '日本語', home: 'ダッシュボード', hub: '月次バリュエーションレポート', title: ym => `ETH バリュエーションレポート — ${monthName('ja', ym)}`,
@@ -91,7 +92,7 @@ const R = {
         days: n => `${n}日`, zoneNow: z => `月末時点で ${z} のゾーン。`, gapRange: (a, b) => `今月の乖離率の範囲：${a} 〜 ${b}。`,
         chart: '日次の合成適正価値と ETH 終値', chartLead: (a, b) => `合成適正価値（紫）と ETH 終値（グレー）、${a} – ${b}。`,
         method: 'このページの作り方',
-        methodText: n => `合成適正価値 = その日に保存値があるモデルの単純平均（${n} モデル、01.3 適正価値バンドチャートと同じ規則）。バンド境界 = 合成値 × 0.5 / 0.75 / 1.0 / 1.25 / 1.5 / 2.0。過去の値は保存済みの日次データを現在のモデル式・定数で再計算した値で、当日のリアルタイム画面の値とは異なる場合がある。データのない日は除外し、補完しない。`,
+        methodText: n => `合成適正価値 = その日に保存値があるモデルの単純平均（${n} モデル、01.3 適正価値バンドチャートと同じ規則）。バンド境界 = 合成値 × 0.5 / 0.75 / 1.0 / 1.25 / 1.5 / 2.0。過去の値は保存済みの日次データを現在のモデル式・定数で再計算した値で、当日のリアルタイム画面の値とは異なる場合がある。最終日の値が未確定の入力はそれ以前の最新値を使い、モデル値のない日は除外する。`,
         built: b => `${b} UTC に生成。`, prev: '前月', next: '翌月', all: 'すべての月', live: 'リアルタイムのダッシュボードを開く',
         below: '−50% 未満', above: '+100% 超', disclaimer: 'モデルの計算値であり、投資助言ではない。', months: '月', endDay: '基準日' }
 };

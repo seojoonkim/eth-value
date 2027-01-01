@@ -9,8 +9,12 @@
  *   - fair value per day → state.historicalFairValues, the same daily series the site's model charts draw
  *     (computed by the page from the stored daily Supabase tables)
  *   - ETH close per day → state.priceHistory (Supabase historical_eth_price)
- * The page value is the LAST COMPLETE UTC DAY (today is skipped: its last point is the live card value),
- * printed with that date and the build time. No value is estimated or filled.
+ * The page value is the LAST COMPLETE UTC DAY = the newest stored ETH close before today, printed with that date
+ * and the build time. The same stored data gives the same values whenever and wherever this runs:
+ *   - only the stored tables are read (live price APIs are blocked), in UTC, with the clock set to the next day
+ *   - an input not final for that day uses its latest earlier value; rows after that day are never used.
+ *     Burned fees, blob fees and the L1 total volume are final one day later (same rule as the site), so they
+ *     are the previous day's. A table that cannot be read stops the build instead of using a default.
  *
  * usage: node scripts/build-model-pages.cjs            (needs the local `playwright` package + a cached
  *        chromium build under ~/Library/Caches/ms-playwright — same setup as the QA scripts)
@@ -37,7 +41,7 @@ const UI = {
         hubLead: 'Each page shows one model: its value on the last complete day, the formula, the constants it uses and its one-year history.',
         hubDesc: 'The 12 models ETHval averages into its composite ETH fair value — value, formula and constants for each.',
         fv: 'Fair value', close: 'ETH close', gap: 'Gap to price', asOf: d => `Last complete day ${d} (UTC)`,
-        built: (b, d) => `Built ${b} UTC from the stored daily data. Values are for ${d}; the live value is on the dashboard.`,
+        built: (b, d) => `Built ${b} UTC from the stored daily data. Values are for ${d}; an input not final for that day uses its latest earlier value. The live value is on the dashboard.`,
         formula: 'Formula', about: 'How it works', caveat: 'Limits', consts: 'Constants', constK: 'Constant', constV: 'Value', constM: 'Meaning',
         inline: 'Fixed in formula', none: 'No constant — inputs only', hist: 'One-year history', histLead: (a, b) => `Daily fair value (purple) vs ETH close (grey), ${a} – ${b}.`,
         live: 'Open the live chart', refs: 'References', others: 'Other models', desc: (n, v, d) => `${n}: ETH fair value ${v} on ${d}. Formula, constants and one-year history.`,
@@ -46,7 +50,7 @@ const UI = {
         hubLead: '모델마다 한 페이지씩: 마지막 완료일의 값, 공식, 사용하는 상수, 1년 이력을 보여줍니다.',
         hubDesc: 'ETHval이 종합 적정가로 평균하는 12개 모델 — 모델별 값, 공식, 상수.',
         fv: '적정가', close: 'ETH 종가', gap: '가격 대비', asOf: d => `마지막 완료일 ${d} (UTC)`,
-        built: (b, d) => `${b} UTC에 저장된 일별 데이터로 생성했습니다. 값은 ${d} 기준이며, 실시간 값은 대시보드에서 볼 수 있습니다.`,
+        built: (b, d) => `${b} UTC에 저장된 일별 데이터로 생성했습니다. 값은 ${d} 기준이며, 그날 값이 아직 확정되지 않은 입력은 그 전의 가장 최근 값을 씁니다. 실시간 값은 대시보드에서 볼 수 있습니다.`,
         formula: '공식', about: '작동 방식', caveat: '한계', consts: '상수', constK: '상수', constV: '값', constM: '뜻',
         inline: '공식에 고정된 수', none: '상수 없음 — 입력값만 사용', hist: '1년 이력', histLead: (a, b) => `일별 적정가(보라)와 ETH 종가(회색), ${a} – ${b}.`,
         live: '실시간 차트 열기', refs: '참고 자료', others: '다른 모델', desc: (n, v, d) => `${n}: ${d} 기준 ETH 적정가 ${v}. 공식, 상수, 1년 이력.`,
@@ -55,7 +59,7 @@ const UI = {
         hubLead: '每个模型一页：最后完整一天的数值、公式、所用常数及一年历史。',
         hubDesc: 'ETHval 平均为综合公允价值的 12 个模型——各模型的数值、公式与常数。',
         fv: '公允价值', close: 'ETH 收盘价', gap: '相对价格', asOf: d => `最后完整一天 ${d} (UTC)`,
-        built: (b, d) => `于 ${b} UTC 依据存储的每日数据生成。数值为 ${d}；实时数值见仪表盘。`,
+        built: (b, d) => `于 ${b} UTC 依据存储的每日数据生成。数值为 ${d}；当日尚未确定的输入使用此前最近的数值。实时数值见仪表盘。`,
         formula: '公式', about: '原理', caveat: '局限', consts: '常数', constK: '常数', constV: '数值', constM: '含义',
         inline: '公式内固定数', none: '无常数——仅用输入值', hist: '一年历史', histLead: (a, b) => `每日公允价值（紫）与 ETH 收盘价（灰），${a} – ${b}。`,
         live: '打开实时图表', refs: '参考资料', others: '其他模型', desc: (n, v, d) => `${n}：${d} 的 ETH 公允价值 ${v}。公式、常数与一年历史。`,
@@ -64,7 +68,7 @@ const UI = {
         hubLead: 'モデルごとに 1 ページ：最後の確定日の値、式、使う定数、1 年の履歴。',
         hubDesc: 'ETHval が総合適正価値として平均する 12 モデル — 各モデルの値・式・定数。',
         fv: '適正価値', close: 'ETH 終値', gap: '価格との差', asOf: d => `最後の確定日 ${d} (UTC)`,
-        built: (b, d) => `${b} UTC に保存済みの日次データから生成。値は ${d} 時点、リアルタイム値はダッシュボードにある。`,
+        built: (b, d) => `${b} UTC に保存済みの日次データから生成。値は ${d} 時点で、その日の値が未確定の入力はそれ以前の最新値を使う。リアルタイム値はダッシュボードにある。`,
         formula: '式', about: '仕組み', caveat: '限界', consts: '定数', constK: '定数', constV: '値', constM: '意味',
         inline: '式に固定された数', none: '定数なし — 入力値のみ', hist: '1 年の履歴', histLead: (a, b) => `日次の適正価値（紫）と ETH 終値（グレー）、${a} – ${b}。`,
         live: 'リアルタイムチャートを開く', refs: '参考資料', others: '他のモデル', desc: (n, v, d) => `${n}：${d} の ETH 適正価値 ${v}。式・定数・1 年の履歴。`,
@@ -101,14 +105,56 @@ async function extract() {
   const url = `http://127.0.0.1:${srv.address().port}/`;
   const exe = findChrome();
   const b = await chromium.launch(exe ? { executablePath: exe } : {});
-  const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 }, timezoneId: 'UTC' });
+  // stored data only: no live price, no analytics hit, no live-visitor count from a build
+  await p.routeWebSocket('**/*', () => {});
+  await p.route('**/*', r => {
+    const u = new URL(r.request().url()), read = ['GET', 'OPTIONS'].includes(r.request().method());
+    const ok = u.hostname === '127.0.0.1' || u.hostname === 'cdn.jsdelivr.net' || (u.hostname.endsWith('.supabase.co') && u.pathname.startsWith('/rest/v1/'));
+    if (read && ok) return r.fallback();
+    // an aborted avatar makes the page's onerror reload its placeholder forever: answer images with an empty one
+    return r.request().resourceType() === 'image' ? r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>' }) : r.abort();
+  });
+  const ready = async () => {
+    await p.waitForFunction(() => typeof state !== 'undefined' && state.historicalDataLoaded && state.priceHistory && state.priceHistory.length > 400 &&
+      document.querySelectorAll('#model-constants tr[data-model]').length >= 12, null, { timeout: 240000 });
+    await p.waitForTimeout(1500);
+  };
   await p.goto(url, { waitUntil: 'domcontentloaded' });
-  await p.waitForFunction(() => typeof state !== 'undefined' && state.historicalDataLoaded && state.priceHistory && state.priceHistory.length > 400 &&
-    document.querySelectorAll('#model-constants tr[data-model]').length >= 12, null, { timeout: 240000 });
-  await p.waitForTimeout(1500);
-  const data = await p.evaluate(({ MODELS, DAYS }) => {
+  await ready();
+  // The site decides which rows are final from today's date, so always read the page as of the day after the last close.
+  const day = await p.evaluate(() => {
+    const ymd = d => new Date(d).toISOString().slice(0, 10), today = ymd(Date.now());
+    const D = (state.supabasePriceHistory || []).filter(x => x.value > 0 && ymd(x.date) < today).map(x => ymd(x.date)).pop();
+    return D && { last: D, next: ymd(Date.parse(D) + 86400000), today };
+  });
+  if (!day) throw new Error('build aborted: no stored ETH close');
+  if (day.next !== day.today) { await p.clock.setFixedTime(new Date(day.next + 'T12:00:00Z')); await p.reload({ waitUntil: 'domcontentloaded' }); await ready(); }
+  const data = await p.evaluate(async ({ MODELS, DAYS, day }) => {
     const ymd = d => new Date(d).toISOString().slice(0, 10);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = day.next;
+    // The site overwrites the newest point with the live card values. Cut every input at the last complete day and add
+    // one throwaway point for the next day, so that overwrite never lands on a day we publish.
+    const upTo = (h, d = day.last) => (h || []).filter(x => ymd(x.date) <= d);
+    const S = {
+      price: upTo(state.supabasePriceHistory), supply: upTo(state.supabaseSupplyHistory).filter(x => x.supply > 0),
+      tvl: upTo(state.supabaseTvlHistory), staking: upTo(state.supabaseStakingHistory), l2Tvl: upTo(state.supabaseL2History),
+      stables: upTo(state.supabaseStablesEthHistory), fees: upTo(state.supabaseFeesHistory),
+      blob: blobFeePoints(upTo(state.supabaseBlobHistory, ymd(Date.parse(day.last) - 86400000))),
+      l1Eth: upTo(state.l1VolumeHistory), l2Eth: upTo(state.l2VolumeHistory), l1Total: upTo(state.l1TotalVolumeHistory), l2Total: upTo(state.l2TotalVolumeHistory)
+    };
+    const missing = Object.keys(S).filter(k => !S[k].length);
+    if (missing.length) throw new Error('build aborted: no stored data for ' + missing.join(', '));
+    const end = h => h[h.length - 1];
+    Object.assign(state, {
+      price: end(S.price).value, circulatingSupply: end(S.supply).supply, tvl: end(S.tvl).value, stakedEth: end(S.staking).value,
+      stakingApr: (end(S.staking.filter(x => x.apr > 0)) || {}).apr || 0, l2Tvl: end(S.l2Tvl).value, stablecoins: end(S.stables).value,
+      fees: end(S.fees).value, blobFees: end(S.blob).value,
+      priceHistory: [...S.price, { date: new Date(day.next), value: end(S.price).value }],
+      tvlHistory: S.tvl, stakingHistory: S.staking, l2History: S.l2Tvl, stablesHistory: S.stables, feesHistoryDaily: S.fees, feesHistory: S.fees,
+      blobFeesHistory: S.blob, l1VolumeHistory: S.l1Eth, l2VolumeHistory: S.l2Eth, l1TotalVolumeHistory: S.l1Total, l2TotalVolumeHistory: S.l2Total
+    });
+    await calculateHistoricalFairValues();
     const close = new Map(); state.priceHistory.forEach(x => { if (x.value > 0) close.set(ymd(x.date), x.value); });
     const out = { today, consts: Object.assign({}, MODEL_CONSTANTS), models: {} };
     MODELS.forEach(m => {
@@ -122,7 +168,7 @@ async function extract() {
       out.models[m] = { date: D, value: last ? r10(last.value) : null, close: D ? close.get(D) || null : null, series };
     });
     return out;
-  }, { MODELS, DAYS: HISTORY_DAYS });
+  }, { MODELS, DAYS: HISTORY_DAYS, day });
   data.text = {};
   for (const lang of LANGS) {
     await p.evaluate(l => setLanguage(l, false), lang);
