@@ -9,14 +9,13 @@ concurrency:
   group: tmp-l2-preview-${{ github.sha }}
   cancel-in-progress: false
 jobs:
-  preview:
+  spike:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     strategy:
       fail-fast: false
-      max-parallel: 12
       matrix:
-        days: ['2026-12-01', '2026-08-21', '2026-10-06', '2026-10-16', '2026-10-21', '2026-10-29', '2026-11-05', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24']
+        day: ['base 2026-12-13', 'base 2026-12-14', 'base 2026-12-19', 'base 2026-12-03', 'arbitrum 2026-12-24']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,18 +24,11 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - run: node scripts/test-free-l2-total.js
-      - name: Audit and preview
-        env:
-          AGAIN_DAY: ''
-        run: node scripts/tmp-l2-audit.js out ${{ matrix.days }}
-      - name: Name
-        if: always()
-        id: n
-        run: echo "n=$(echo '${{ matrix.days }}' | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - run: node scripts/tmp-l2-spike.js out ${{ matrix.day }}
+      - id: n
+        run: echo "n=$(echo '${{ matrix.day }}' | tr ' ' '-')" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: l2-${{ steps.n.outputs.n }}
+          name: spike-${{ steps.n.outputs.n }}
           path: out/
           retention-days: 14
