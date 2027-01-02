@@ -2030,6 +2030,16 @@
 
             // 5. Staking - DefiLlama yields API (Lido stETH pool)
             async staking_data() {
+                // 스테이킹 양 = Lido 예치금(USD) ÷ 그날 종가 ÷ Lido 점유율. 종가가 없는 날은 저장하지 않는다(data-collector.js와 같은 규칙).
+                const { data: prices, error: priceError } = await sb.from('historical_eth_price').select('date, close').order('date', { ascending: false }).limit(1100);
+                const priceMap = new Map((prices || []).map(p => [p.date, parseFloat(p.close)]).filter(([, close]) => close > 0));
+                if (!priceMap.size) {
+                    log(`  ❌ ETH prices unavailable (${priceError?.message || 'no rows'}), kept existing rows`, 'error');
+                    return 0;
+                }
+                const noPrice = [];
+                const logNoPrice = () => { if (noPrice.length) log(`  ⏭️ No ETH close for ${noPrice.join(', ')}, not saved`, 'warn'); };
+                
                 const yieldData = await fetchJSON('https://yields.llama.fi/chart/747c1d2a-c668-4682-b9f9-296708a3dd90');
                 
                 if (!yieldData?.data || yieldData.data.length === 0) {
@@ -2040,9 +2050,6 @@
                         return 0;
                     }
                     
-                    const { data: prices } = await sb.from('historical_eth_price').select('date, close').order('date', { ascending: false }).limit(1100);
-                    const priceMap = new Map(prices?.map(p => [p.date, parseFloat(p.close)]) || []);
-                    
                     const cutoff = Date.now() / 1000 - (1095 * 86400);
                     const records = [];
                     
@@ -2051,9 +2058,10 @@
                         
                         const date = new Date(point.date * 1000).toISOString().split('T')[0];
                         const lidoTvlUsd = point.totalLiquidityUSD || 0;
-                        const price = priceMap.get(date) || 3500;
+                        const price = priceMap.get(date);
                         
                         if (lidoTvlUsd <= 0) continue;
+                        if (!price) { noPrice.push(date); continue; }
                         
                         const lidoStakedEth = lidoTvlUsd / price;
                         const totalStakedEth = lidoStakedEth / 0.28;
@@ -2077,14 +2085,11 @@
                         return true;
                     });
                     
+                    logNoPrice();
                     const { error } = await batchUpsert('historical_staking', uniqueRecords);
                     if (error) log(`  ❌ ${error.message}`, 'error');
                     return error ? 0 : uniqueRecords.length;
                 }
-                
-                // Get ETH prices for TVL calculation
-                const { data: prices } = await sb.from('historical_eth_price').select('date, close').order('date', { ascending: false }).limit(1100);
-                const priceMap = new Map(prices?.map(p => [p.date, parseFloat(p.close)]) || []);
                 
                 const cutoff = Date.now() - (1095 * 24 * 60 * 60 * 1000);
                 const records = [];
@@ -2103,9 +2108,10 @@
                     const date = point.timestamp.split('T')[0];
                     const lidoTvlUsd = point.tvlUsd || 0;
                     const apr = point.apy || 0;
-                    const price = priceMap.get(date) || 3500;
+                    const price = priceMap.get(date);
                     
                     if (lidoTvlUsd <= 0) continue;
+                    if (!price) { noPrice.push(date); continue; }
                     
                     const lidoStakedEth = lidoTvlUsd / price;
                     const marketShare = getMarketShare(date);
@@ -2130,6 +2136,7 @@
                     return true;
                 });
                 
+                logNoPrice();
                 const { error } = await batchUpsert('historical_staking', uniqueRecords);
                 if (error) log(`  ❌ ${error.message}`, 'error');
                 return error ? 0 : uniqueRecords.length;
@@ -3368,13 +3375,19 @@
             // 27. ETH in DeFi - HAS source
             async eth_in_defi() {
                 const { data: tvl } = await sb.from('historical_ethereum_tvl').select('date, tvl').order('date', { ascending: false }).limit(1100);
-                const { data: prices } = await sb.from('historical_eth_price').select('date, close').order('date', { ascending: false }).limit(1100);
-                if (!tvl || !prices) return 0;
-                const priceMap = new Map(prices.map(p => [p.date, p.close]));
-                const records = tvl.map(t => {
-                    const price = priceMap.get(t.date) || 3000;
-                    return { date: t.date, timestamp: Date.now(), eth_locked: parseFloat((t.tvl * 0.3 / price).toFixed(2)), source: 'estimated' };
-                }).filter(r => r.eth_locked > 0);
+                const { data: prices, error: priceError } = await sb.from('historical_eth_price').select('date, close').order('date', { ascending: false }).limit(1100);
+                if (!tvl) return 0;
+                // 종가가 없는 날은 저장하지 않는다(스테이킹과 같은 규칙).
+                const priceMap = new Map((prices || []).map(p => [p.date, parseFloat(p.close)]).filter(([, close]) => close > 0));
+                if (!priceMap.size) {
+                    log(`  ❌ ETH prices unavailable (${priceError?.message || 'no rows'}), kept existing rows`, 'error');
+                    return 0;
+                }
+                const noPrice = tvl.filter(t => !priceMap.has(t.date)).map(t => t.date);
+                if (noPrice.length) log(`  ⏭️ No ETH close for ${noPrice.join(', ')}, not saved`, 'warn');
+                const records = tvl.filter(t => priceMap.has(t.date)).map(t => ({
+                    date: t.date, timestamp: Date.now(), eth_locked: parseFloat((t.tvl * 0.3 / priceMap.get(t.date)).toFixed(2)), source: 'estimated'
+                })).filter(r => r.eth_locked > 0);
                 const { error } = await batchUpsert('historical_eth_in_defi', records);
                 if (error) log(`  ❌ ${error.message}`, 'error');
                 return error ? 0 : records.length;
