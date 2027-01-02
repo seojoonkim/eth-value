@@ -48,11 +48,15 @@ const TABLES = {
 
 // Columns that can stop while the table's newest row stays current: the newest row WITH a value must be recent.
 // L2 total comes from the same public dataset as the L2 stablecoin volume, about 8 days late.
-// Bridge total still needs a paid Dune account and has stopped at 2026-11-10: its limit stays, so this check keeps failing.
 const FIELDS = {
     historical_blob_data: ['blob_fee_eth', 4], historical_l1_total_volume: ['total_volume_usd', 4],
     historical_l2_total_volume: ['total_volume_usd', 14], historical_bridge_total_volume: ['bridge_volume_usd', 4],
 };
+
+// Known end of a field that has no free source, so it must not fail the check every day. Bridge total came from a paid Dune
+// account and ends on this day; the page shows that date on the card. Only this exact day is excused: if the value disappears,
+// or comes back and stops again, the limit above applies.
+const ENDED = { 'historical_bridge_total_volume.bridge_volume_usd': '2026-11-10' };
 
 // Multi-chain tables: every listed chain must be current, not just the newest row.
 // Blast is excluded: its Dune data ends 2025-09-26 (kept as history, no longer collected).
@@ -91,8 +95,9 @@ const CHAIN_TABLES = {
         const r = await fetch(`${url}/rest/v1/${t}?select=date&${f}=gt.0&order=date.desc&limit=1`, { headers: H }).catch(() => null);
         const [row] = r?.ok ? await r.json() : [];
         const age = row ? Math.floor((Date.now() - Date.parse(row.date)) / 864e5) : Infinity;
-        if (age > maxAge) bad++;
-        console.log(`${age > maxAge ? 'STALE' : 'ok   '} ${`${t}.${f}`.padEnd(48)} ${row?.date || 'none'} ${age}d (max ${maxAge}d)`);
+        const ended = age > maxAge && row && ENDED[`${t}.${f}`] === String(row.date).slice(0, 10);
+        if (age > maxAge && !ended) bad++;
+        console.log(`${ended ? 'ENDED' : age > maxAge ? 'STALE' : 'ok   '} ${`${t}.${f}`.padEnd(48)} ${row?.date || 'none'} ${age}d (max ${maxAge}d)${ended ? ' no free source, not counted as a failure' : ''}`);
     }
     // Per-chain lag: a table's newest row can be fresh while one chain is months behind (seen 2026-10:
     // L2 stablecoin volume — Polygon stuck at 2026-03, Arbitrum at 2026-08 — the chart total silently dropped).
