@@ -2164,7 +2164,12 @@ async function collect_free_l1_total() {
 }
 const collect_free_bridge = () => freeL2Result(freeL2.fillBridge, 3);
 const collect_free_l2_dex = () => freeL2Result(freeL2.fillDex, 3);
-const collect_free_l2_stable = () => freeL2Result(freeL2.fillStable, 14);   // the dataset publishes about 8 days late
+// The dataset publishes about 8 days late; the same step corrects the doubled 2026-12-01 rows once
+async function collect_free_l2_stable() {
+    const fixed = await freeL2.fixDoubledDay(supabase);
+    if (fixed) console.log(`  ✓ doubled 2026-12-01 rows corrected: ${fixed}`);
+    return freeL2Result(freeL2.fillStable, 14);
+}
 const collect_free_l2_total = () => freeL2Result(freeL2Total.fillL2Total, 14);   // same dataset for Base and Arbitrum
 
 // Metrics that only Dune provides. Skip the API when the table already has yesterday, and stop at one call when

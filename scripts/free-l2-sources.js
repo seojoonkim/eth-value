@@ -56,14 +56,17 @@ async function dexRows(from, today) {
     return out.filter(r => has.has(`${r.date} base`) && has.has(`${r.date} arbitrum`));
 }
 
+// Every transfer is counted once by block, log number and token: 2026-12-01 was published twice and doubled the day.
+// Several transfers in one transaction have log numbers of their own, so they all count.
 async function stableDay(query, chain, date) {
     const src = `read_parquet('${SONARX_S3}${chain}/transfers/date=${date}/*.parquet')`;
     const names = {};
     for (const [a, [n, dec]] of Object.entries(STABLES[chain])) (names[n] ||= []).push([a, dec]);
     const amount = (list) => `sum(CASE ${list.map(([a, dec]) => `WHEN a = '${a}' THEN v / 1e${dec}`).join(' ')} ELSE 0 END)`;
-    const r = await query(`SELECT count(*) n, count(DISTINCT tx) txs, ${Object.entries(names).map(([n, l]) => `${amount(l)} ${n}`).join(', ')}
-        FROM (SELECT lower(TOKEN_ADDRESS) a, try_cast(SOURCE_VALUE AS DOUBLE) v, TRANSACTION_HASH tx FROM ${src})
-        WHERE a IN (${Object.keys(STABLES[chain]).map(a => `'${a}'`).join(',')}) AND v > 0`);
+    const r = await query(`WITH tr AS (SELECT BLOCK_NUMBER::BIGINT b, LOG_INDEX::BIGINT i, lower(TOKEN_ADDRESS) a, try_cast(SOURCE_VALUE AS DOUBLE) v, TRANSACTION_HASH tx FROM ${src}),
+        once AS (SELECT b, i, a, any_value(v) v, any_value(tx) tx FROM tr WHERE a IN (${Object.keys(STABLES[chain]).map(a => `'${a}'`).join(',')}) AND v > 0 GROUP BY b, i, a)
+        SELECT count(*) FILTER (WHERE b IS NULL OR i IS NULL) unplaced, count(DISTINCT tx) txs, ${Object.entries(names).map(([n, l]) => `${amount(l)} ${n}`).join(', ')} FROM once`);
+    if (r.unplaced) throw new Error(`${chain} ${date}: transfers without a block or log number`);
     if (!(r.usdc > 0)) throw new Error(`${chain} ${date}: no USDC transfers`);
     const [usdc, usdt, dai] = [r.usdc, r.usdt || 0, r.dai || 0];
     return { date, timestamp: Date.parse(date), chain, total_volume: usdc + usdt + dai, usdc_volume: usdc, usdt_volume: usdt,
@@ -143,7 +146,25 @@ async function fillStable(supabase, { now = Date.now(), maxMs = 10 * 60000 } = {
     });
 }
 
-module.exports = { FIRST_FREE_DAY, BRIDGES, DEX_CHAINS, STABLES, bridgeDay, dexRows, stableDay, fillBridge, fillDex, fillStable };
+// One-time correction of the two rows stored with every transfer counted twice. `stored` is the doubled total, the rest was
+// counted again from the public files. A row is changed only while it still holds the doubled total, so a second run does nothing.
+const DOUBLED = [
+    { chain: 'arbitrum', stored: 3635207120.0335326, usdc_volume: 1430780790.97, usdt_volume: 384863253.00, dai_volume: 1959516.05 },
+    { chain: 'base', stored: 77210627097.19052, usdc_volume: 38337134049.93, usdt_volume: 267964806.91, dai_volume: 214691.78 },
+];
+async function fixDoubledDay(supabase) {
+    let saved = 0;
+    for (const { chain, stored, ...volumes } of DOUBLED) {
+        const total_volume = +(volumes.usdc_volume + volumes.usdt_volume + volumes.dai_volume).toFixed(2);
+        const { data, error } = await supabase.from('historical_l2_stablecoin_volume').update({ ...volumes, total_volume })
+            .eq('date', '2026-12-01').eq('chain', chain).eq('source', 'aws_public').eq('total_volume', stored).select('chain');
+        if (error) throw new Error(`historical_l2_stablecoin_volume 2026-12-01 ${chain}: ${error.message}`);
+        saved += data.length;
+    }
+    return saved;
+}
+
+module.exports = { FIRST_FREE_DAY, BRIDGES, DEX_CHAINS, STABLES, DOUBLED, bridgeDay, dexRows, stableDay, fillBridge, fillDex, fillStable, fixDoubledDay };
 
 // Dry run (never writes): node scripts/free-l2-sources.js 2026-11-08 2026-11-09
 if (require.main === module) (async () => {
