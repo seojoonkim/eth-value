@@ -82,10 +82,12 @@ function build(root, opt) {
 // 수수료·블롭·L1 전체 전송액은 사이트가 가장 최근 하루를 확정 전으로 보므로 하루 전 값이다.
 function expected() {
   const before = k => iso(Date.parse(LAST) - k * DAY), price = V.close(LAST), supply = V.supply(LAST), apr = V.apr(LAST);
-  const fees = (V.fees(before(1)) + V.blob(before(1)) * price) * 365, median = [1, 2, 3, 4, 5, 6, 7].map(k => V.l1Total(before(k))).sort((a, b) => a - b)[3];
+  const fees = (V.fees(before(1)) + V.blob(before(1)) * price) * 365;
+  const median = (v, last) => [0, 1, 2, 3, 4, 5, 6].map(k => v(iso(Date.parse(last) - k * DAY))).sort((a, b) => a - b)[3];   // 전송액은 L1·L2 각각 마지막 완료일로 끝나는 7일의 중앙값
   return { tvlMultiple: V.tvl(LAST) * 7 / supply, l2Ecosystem: (V.tvl(LAST) + 2 * V.l2Tvl(LAST)) * 6 / supply, appCapital: V.stables(LAST) / 0.28 / supply,
     stakingScarcity: price * Math.sqrt(supply / (supply - V.staked(LAST))), validatorEcon: price * 6 / apr, ps: fees * 25 / supply, revenueYield: fees / (apr / 100) / supply,
-    ethMonetary: (V.l1Eth(LAST) + V.l2Eth(L2_LAST)) * 365 / 6 / supply, ecosystemSettlement: (median + V.l2Total(L2_LAST)) * 365 / 150 / supply };
+    ethMonetary: (median(V.l1Eth, LAST) + median(V.l2Eth, L2_LAST)) * 365 / 6 / supply,
+    ecosystemSettlement: (median(V.l1Total, before(1)) + median(V.l2Total, L2_LAST)) * 365 / 150 / supply };
 }
 const near = (a, b, what) => assert(Math.abs(a / b - 1) < 1e-8, `${what}: ${a} ≠ ${b}`);
 function same(a, b) {
@@ -126,4 +128,5 @@ function main() {
   process.exit(failed ? 1 : 0);
 }
 
-if (process.env.LAST_DAY_CASE) patch(JSON.parse(process.env.LAST_DAY_CASE)); else main();
+module.exports = { V, rows };   // 같은 가짜 표를 test-volume-median.cjs도 쓴다
+if (process.env.LAST_DAY_CASE) patch(JSON.parse(process.env.LAST_DAY_CASE)); else if (require.main === module) main();

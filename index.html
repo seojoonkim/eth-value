@@ -15121,7 +15121,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                             <div class="model-bar-container"><div class="model-bar-bg"></div><div class="model-bar-center"></div><div class="model-bar-fill" style="width:0%"></div><div class="model-bar-marker" style="left:50%"></div></div>
                             <div class="model-diff calculating">--<small></small></div>
                         </div>
-                        <div class="model-row-3"><div class="model-formula">(L1 ETH Vol + L2 ETH Vol) × 365 ÷ ETH Velocity ÷ Supply</div><label class="model-toggle"><input type="checkbox" checked data-model="ethMonetary"><span class="slider"></span></label></div>
+                        <div class="model-row-3"><div class="model-formula">(L1 ETH Vol 7D Median + L2 ETH Vol 7D Median) × 365 ÷ ETH Velocity ÷ Supply</div><label class="model-toggle"><input type="checkbox" checked data-model="ethMonetary"><span class="slider"></span></label></div>
                     </div>
                     <div class="valuation-model" data-model="ecosystemSettlement">
                         <div class="model-row-1"><div class="model-name">Ecosystem Settlement (MV=PQ)</div></div>
@@ -15130,7 +15130,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                             <div class="model-bar-container"><div class="model-bar-bg"></div><div class="model-bar-center"></div><div class="model-bar-fill" style="width:0%"></div><div class="model-bar-marker" style="left:50%"></div></div>
                             <div class="model-diff calculating">--<small></small></div>
                         </div>
-                        <div class="model-row-3"><div class="model-formula">(L1 Total Vol 7D Median + L2 Total Vol) × 365 ÷ Ecosystem Velocity ÷ Supply</div><label class="model-toggle"><input type="checkbox" checked data-model="ecosystemSettlement"><span class="slider"></span></label></div>
+                        <div class="model-row-3"><div class="model-formula">(L1 Total Vol 7D Median + L2 Total Vol 7D Median) × 365 ÷ Ecosystem Velocity ÷ Supply</div><label class="model-toggle"><input type="checkbox" checked data-model="ecosystemSettlement"><span class="slider"></span></label></div>
                     </div>
                 </div>
 
@@ -16983,8 +16983,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     </div>
                     <div class="method-content">
                         <div class="method-left">
-                            <div class="method-formula">(L1 ETH Vol + L2 ETH Vol) × 365 ÷ ETH Velocity ÷ Supply</div>
-                            <div class="method-desc" data-i18n="method.ethMonetary.desc">Measures ETH as money using the Equation of Exchange (MV=PQ). Only counts native ETH transfers on L1 and L2 and excludes stablecoins, DeFi tokens, and other assets. This isolates ETH's direct monetary function from Ethereum's broader settlement activity. Velocity = 6 reflects ETH's store-of-value characteristics: 28% locked in staking, institutional accumulation post-ETF, and long-term holder behavior. This is empirically aligned with USD M1 velocity (~5.5x) and academic research showing crypto velocities of 4-6x annually. Lower velocity implies higher fair value. Native ETH transfer volume falls on weekends (last 6 months: weekend median about 40% of weekdays, matching on-chain block sampling), so the daily line dips every Sat/Sun. This is real activity, not missing data.</div>
+                            <div class="method-formula">(L1 ETH Vol 7D Median + L2 ETH Vol 7D Median) × 365 ÷ ETH Velocity ÷ Supply</div>
+                            <div class="method-desc" data-i18n="method.ethMonetary.desc">Measures ETH as money using the Equation of Exchange (MV=PQ). Only counts native ETH transfers on L1 and L2 and excludes stablecoins, DeFi tokens, and other assets. This isolates ETH's direct monetary function from Ethereum's broader settlement activity. Velocity = 6 reflects ETH's store-of-value characteristics: 28% locked in staking, institutional accumulation post-ETF, and long-term holder behavior. This is empirically aligned with USD M1 velocity (~5.5x) and academic research showing crypto velocities of 4-6x annually. Lower velocity implies higher fair value. Native ETH transfer volume falls on weekends (last 6 months: weekend median about 40% of weekdays, matching on-chain block sampling). L1 and L2 volumes are each the median of the last 7 completed days, so weekend dips and one-day spikes do not swing the value. L2 data arrives about 8 days late, so its 7 days end earlier.</div>
                         </div>
                         <div class="method-right">
                             <div class="method-chart-inline">
@@ -17027,8 +17027,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     </div>
                     <div class="method-content">
                         <div class="method-left">
-                            <div class="method-formula">(L1 Total Vol 7D Median + L2 Total Vol) × 365 ÷ Ecosystem Velocity ÷ Supply</div>
-                            <div class="method-desc" data-i18n="method.ecosystemSettlement.desc">Measures Ethereum as settlement infrastructure using MV=PQ. Counts ALL token activity across the ecosystem: stablecoins, DeFi tokens and NFTs, not just native ETH. This captures Ethereum's total economic throughput as a global settlement layer. Velocity = 150 is derived from stablecoin turnover (~80x/year per McKinsey), adjusted upward for high-frequency DeFi swaps and downward for bot/MEV removal (70-93% per Visa research). Higher velocity than ETH Monetary reflects faster-moving token economy. L1 volume is the median of the last 7 completed days, so a one-day spike does not swing the value.</div>
+                            <div class="method-formula">(L1 Total Vol 7D Median + L2 Total Vol 7D Median) × 365 ÷ Ecosystem Velocity ÷ Supply</div>
+                            <div class="method-desc" data-i18n="method.ecosystemSettlement.desc">Measures Ethereum as settlement infrastructure using MV=PQ. Counts ALL token activity across the ecosystem: stablecoins, DeFi tokens and NFTs, not just native ETH. This captures Ethereum's total economic throughput as a global settlement layer. Velocity = 150 is derived from stablecoin turnover (~80x/year per McKinsey), adjusted upward for high-frequency DeFi swaps and downward for bot/MEV removal (70-93% per Visa research). Higher velocity than ETH Monetary reflects faster-moving token economy. L1 and L2 volumes are each the median of the last 7 completed days, so a one-day spike does not swing the value. L2 data arrives about 8 days late, so its 7 days end earlier.</div>
                         </div>
                         <div class="method-right">
                             <div class="method-chart-inline">
@@ -17126,11 +17126,11 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                             </div>
                             <div class="model-item" data-model="ethMonetary">
                                 <span class="model-item-name">ETH Monetary (MV=PQ)</span>
-                                <span class="model-item-desc" data-i18n="appendix.model.ethMonetary">ETH as money: Applies MV=PQ to ETH transfers only. Velocity 6 reflects SoV characteristics.</span>
+                                <span class="model-item-desc" data-i18n="appendix.model.ethMonetary">ETH as money: Applies MV=PQ to ETH transfers only (7-day median). Velocity 6 reflects SoV characteristics.</span>
                             </div>
                             <div class="model-item" data-model="ecosystemSettlement">
                                 <span class="model-item-name">Ecosystem Settlement (MV=PQ)</span>
-                                <span class="model-item-desc" data-i18n="appendix.model.ecosystemSettlement">Infrastructure value: Applies MV=PQ to all token transfers (L1: 7-day median). Velocity 150 based on stablecoin turnover.</span>
+                                <span class="model-item-desc" data-i18n="appendix.model.ecosystemSettlement">Infrastructure value: Applies MV=PQ to all token transfers (7-day median). Velocity 150 based on stablecoin turnover.</span>
                             </div>
                             <div class="model-item" data-model="l2Ecosystem">
                                 <span class="model-item-name">L2 Ecosystem</span>
@@ -19263,8 +19263,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     ]
                 },
                 'ethMonetary': {
-                    formula: '(L1 ETH Vol + L2 ETH Vol) × 365 ÷ ETH Velocity ÷ Supply',
-                    desc: t('method.ethMonetary.desc', "Measures ETH as money using the Equation of Exchange (MV=PQ). Only counts native ETH transfers on L1 and L2 and excludes stablecoins, DeFi tokens, and other assets. This isolates ETH's direct monetary function from Ethereum's broader settlement activity. Velocity = 6 reflects ETH's store-of-value characteristics: 28% locked in staking, institutional accumulation post-ETF, and long-term holder behavior. This is empirically aligned with USD M1 velocity (~5.5x) and academic research showing crypto velocities of 4-6x annually. Lower velocity implies higher fair value. Native ETH transfer volume falls on weekends (last 6 months: weekend median about 40% of weekdays, matching on-chain block sampling), so the daily line dips every Sat/Sun. This is real activity, not missing data."),
+                    formula: '(L1 ETH Vol 7D Median + L2 ETH Vol 7D Median) × 365 ÷ ETH Velocity ÷ Supply',
+                    desc: t('method.ethMonetary.desc', "Measures ETH as money using the Equation of Exchange (MV=PQ). Only counts native ETH transfers on L1 and L2 and excludes stablecoins, DeFi tokens, and other assets. This isolates ETH's direct monetary function from Ethereum's broader settlement activity. Velocity = 6 reflects ETH's store-of-value characteristics: 28% locked in staking, institutional accumulation post-ETF, and long-term holder behavior. This is empirically aligned with USD M1 velocity (~5.5x) and academic research showing crypto velocities of 4-6x annually. Lower velocity implies higher fair value. Native ETH transfer volume falls on weekends (last 6 months: weekend median about 40% of weekdays, matching on-chain block sampling). L1 and L2 volumes are each the median of the last 7 completed days, so weekend dips and one-day spikes do not swing the value. L2 data arrives about 8 days late, so its 7 days end earlier."),
                     reliability: 2,
                     caveat: t('method.ethMonetary.note', 'Velocity = 6: Empirically derived from ETH transfer data, benchmarked to USD M1 (~5.5x)'),
                     sources: [
@@ -19273,8 +19273,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     ]
                 },
                 'ecosystemSettlement': {
-                    formula: '(L1 Total Vol 7D Median + L2 Total Vol) × 365 ÷ Ecosystem Velocity ÷ Supply',
-                    desc: t('method.ecosystemSettlement.desc', "Measures Ethereum as settlement infrastructure using MV=PQ. Counts ALL token activity across the ecosystem: stablecoins, DeFi tokens and NFTs, not just native ETH. This captures Ethereum's total economic throughput as a global settlement layer. Velocity = 150 is derived from stablecoin turnover (~80x/year per McKinsey), adjusted upward for high-frequency DeFi swaps and downward for bot/MEV removal (70-93% per Visa research). Higher velocity than ETH Monetary reflects faster-moving token economy. L1 volume is the median of the last 7 completed days, so a one-day spike does not swing the value."),
+                    formula: '(L1 Total Vol 7D Median + L2 Total Vol 7D Median) × 365 ÷ Ecosystem Velocity ÷ Supply',
+                    desc: t('method.ecosystemSettlement.desc', "Measures Ethereum as settlement infrastructure using MV=PQ. Counts ALL token activity across the ecosystem: stablecoins, DeFi tokens and NFTs, not just native ETH. This captures Ethereum's total economic throughput as a global settlement layer. Velocity = 150 is derived from stablecoin turnover (~80x/year per McKinsey), adjusted upward for high-frequency DeFi swaps and downward for bot/MEV removal (70-93% per Visa research). Higher velocity than ETH Monetary reflects faster-moving token economy. L1 and L2 volumes are each the median of the last 7 completed days, so a one-day spike does not swing the value. L2 data arrives about 8 days late, so its 7 days end earlier."),
                     reliability: 2,
                     caveat: t('method.ecosystemSettlement.note', 'Velocity (150): stablecoin turnover (~80/year) × 2x DeFi multiplier, validated by BlockSci 4x self-churn adjustment'),
                     sources: [
@@ -20833,7 +20833,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'method.staking.note': 'Proprietary model developed for this dashboard. Lacks peer review or academic validation',
                 'method.staking.desc': 'Applies a scarcity premium when circulating supply decreases due to staking. As more ETH is locked in validators (currently ~28%), liquid supply shrinks, theoretically increasing price pressure. The square root function dampens extreme valuations while still capturing the scarcity effect. This model gained relevance post-Merge with ETH\'s transition to Proof-of-Stake.',
                 'method.ecosystemSettlement.note': 'Velocity (150): stablecoin turnover (~80/year) × 2x DeFi multiplier, validated by BlockSci 4x self-churn adjustment',
-                'method.ecosystemSettlement.desc': 'Applies MV=PQ to Ethereum entire ecosystem (all tokens, not just ETH). Key difference from ETH Monetary: ETH Monetary measures only native ETH transfers (V=6, ETH as money), while this model captures ALL token activity including stablecoins, DeFi tokens, NFTs (V=150, Ethereum as settlement infrastructure). Velocity = 150 derivation: (1) Stablecoin benchmark: USDC/USDT on-chain turnover ~80x/year (McKinsey); (2) DeFi multiplier: 2x for higher-frequency swaps = ~160; (3) BlockSci validation: raw velocity 785 ÷ 4x self-churn (Pernice et al. 2020) = 196; (4) Bot adjustment: 70-93% bot/MEV volume (Visa), organic range 55-236. Selected 150 as conservative mid-range. L1 volume is the median of the last 7 completed days, so a one-day spike does not swing the value.',
+                'method.ecosystemSettlement.desc': 'Applies MV=PQ to Ethereum entire ecosystem (all tokens, not just ETH). Key difference from ETH Monetary: ETH Monetary measures only native ETH transfers (V=6, ETH as money), while this model captures ALL token activity including stablecoins, DeFi tokens, NFTs (V=150, Ethereum as settlement infrastructure). Velocity = 150 derivation: (1) Stablecoin benchmark: USDC/USDT on-chain turnover ~80x/year (McKinsey); (2) DeFi multiplier: 2x for higher-frequency swaps = ~160; (3) BlockSci validation: raw velocity 785 ÷ 4x self-churn (Pernice et al. 2020) = 196; (4) Bot adjustment: 70-93% bot/MEV volume (Visa), organic range 55-236. Selected 150 as conservative mid-range. L1 and L2 volumes are each the median of the last 7 completed days, so a one-day spike does not swing the value. L2 data arrives about 8 days late, so its 7 days end earlier.',
                 'method.metcalfe.note': 'DAU-to-value coefficient varies significantly; 1.5 exponent may not fit all conditions',
                 'method.metcalfe.desc': 'Network value grows proportionally to the square of active users/nodes. Originally developed for telecommunications, this model has been empirically validated for Bitcoin and Ethereum by academic researchers (Alabi 2017, Peterson 2018). Uses TVL as a proxy for network activity. The 1.5 exponent (between linear and quadratic) accounts for real-world network friction.',
                 'method.dcf.note': 'Highly sensitive to discount rate and growth rate assumptions. The result is capped at 3× the current price: (1 + APR) ÷ (9% − 3%) is always at least 16.7, so the cap always sets the value (fair value = 3 × price, +200%).',
@@ -20851,7 +20851,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'method.settlement.note': 'Velocity 6x benchmarked to USD M1; crypto velocity behavior may differ significantly',
                 'method.settlement.desc': 'Applies the Equation of Exchange (MV=PQ) treating ETH as money for the Ethereum settlement layer. Daily settlement volume combines L1 transfers, L2 transfers, and bridge volume. Velocity of 6 reflects ETH\'s Store-of-Value characteristics: staking locks ETH at velocity 0, institutional holding patterns similar to Bitcoin post-ETF, and benchmark to USD M1 velocity (~5.5x). Lower velocity = higher implied value, as money is held longer rather than spent.',
                 'method.ethMonetary.note': 'Velocity 6x is USD M1 benchmark; ETH transfer data empirically derived',
-                'method.ethMonetary.desc': 'Measures ETH as money using the Equation of Exchange (MV=PQ). Only counts native ETH transfers on L1 and L2 and excludes stablecoins, DeFi tokens, and other assets. This isolates ETH\'s direct monetary function from Ethereum\'s broader settlement activity. Velocity = 6 reflects ETH\'s store-of-value characteristics: 28% locked in staking, institutional accumulation post-ETF, and long-term holder behavior. This is empirically aligned with USD M1 velocity (~5.5x) and academic research showing crypto velocities of 4-6x annually. Lower velocity implies higher fair value. Native ETH transfer volume falls on weekends (last 6 months: weekend median about 40% of weekdays, matching on-chain block sampling), so the daily line dips every Sat/Sun. This is real activity, not missing data.',
+                'method.ethMonetary.desc': 'Measures ETH as money using the Equation of Exchange (MV=PQ). Only counts native ETH transfers on L1 and L2 and excludes stablecoins, DeFi tokens, and other assets. This isolates ETH\'s direct monetary function from Ethereum\'s broader settlement activity. Velocity = 6 reflects ETH\'s store-of-value characteristics: 28% locked in staking, institutional accumulation post-ETF, and long-term holder behavior. This is empirically aligned with USD M1 velocity (~5.5x) and academic research showing crypto velocities of 4-6x annually. Lower velocity implies higher fair value. Native ETH transfer volume falls on weekends (last 6 months: weekend median about 40% of weekdays, matching on-chain block sampling). L1 and L2 volumes are each the median of the last 7 completed days, so weekend dips and one-day spikes do not swing the value. L2 data arrives about 8 days late, so its 7 days end earlier.',
                 'method.sink.note': 'Sink estimates vary; liquid staking (stETH) partially offsets staking sink as it remains tradeable',
                 'method.sink.desc': 'Inspired by Miller (1977): when tradeable supply is constrained, optimists set prices, creating a premium. Greenwood (Harvard) empirically confirmed float reduction correlates with price increases in equity markets. Our assumption: if market cap stays constant while effective float (excluding staked, DeFi-locked, and lost ETH) decreases, per-unit price rises proportionally.',
                 'category.tradfi': 'TradFi',
@@ -20870,8 +20870,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'appendix.model.tvl': 'DeFi-focused: Values ETH based on DeFi deposits only. Uses 7x multiple derived from historical MC/TVL ratios (2020-2023).',
                 'appendix.model.appCapital': 'Broadest scope: Includes all on-chain assets (stablecoins, ERC-20s, NFTs, RWAs). Uses 28% stablecoin ratio as proxy. Market cap floor concept.',
                 'appendix.model.metcalfe': 'User-driven: Network value ∝ n^1.5 (between linear and n²). Uses TVL as proxy for network activity. Academically validated for BTC/ETH.',
-                'appendix.model.ethMonetary': 'ETH as money: Applies MV=PQ to ETH transfers only. Velocity 6 reflects SoV characteristics.',
-                'appendix.model.ecosystemSettlement': 'Infrastructure value: Applies MV=PQ to all token transfers (L1: 7-day median). Velocity 150 based on stablecoin turnover.',
+                'appendix.model.ethMonetary': 'ETH as money: Applies MV=PQ to ETH transfers only (7-day median). Velocity 6 reflects SoV characteristics.',
+                'appendix.model.ecosystemSettlement': 'Infrastructure value: Applies MV=PQ to all token transfers (7-day median). Velocity 150 based on stablecoin turnover.',
                 'appendix.model.settlement': 'Monetary economics: Applies MV=PQ equation treating ETH as money. Velocity 6 reflects SoV characteristics (staking, institutional holding).',
                 'appendix.model.l2': 'Rollup-inclusive: Weights L2 TVL at 2x because L2 activity settles on L1, consuming blockspace and burning ETH via EIP-1559.',
                 'appendix.model.staking': 'Simple ratio: Values ETH based on non-staked supply only. Higher staking % = smaller float = higher fair value. Most direct approach.',
@@ -21345,9 +21345,9 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'method.staking.note': '이 대시보드를 위해 개발된 독자적 모델. 동료 검토나 학술적 검증 부재',
                 'method.staking.desc': '스테이킹으로 인해 유통 공급량이 감소할 때 희소성 프리미엄을 적용합니다. 더 많은 ETH가 검증자에 잠기면(현재 ~28%) 유동 공급이 줄어들어 이론적으로 가격 상승 압력이 발생합니다. 제곱근 함수는 희소성 효과를 포착하면서 극단적인 밸류에이션을 완화합니다.',
                 'method.ethMonetary.note': 'Velocity 6배는 USD M1 벤치마크; ETH 전송 데이터에서 실증적으로 도출',
-                'method.ethMonetary.desc': 'ETH를 화폐로 측정하는 모델 (MV=PQ 교환방정식). L1/L2의 네이티브 ETH 전송만 집계하며, 스테이블코인, DeFi 토큰 등 다른 자산은 제외. 이는 이더리움의 광범위한 정산 활동에서 ETH의 직접적인 화폐 기능을 분리. Velocity = 6은 ETH의 가치저장 특성을 반영: 28% 스테이킹 잠금, ETF 이후 기관 축적, 장기 보유 행태. 이는 USD M1 velocity(~5.5x) 및 암호화폐 velocity 4-6x를 보여주는 학술 연구와 일치. 낮은 velocity는 더 높은 적정가치를 의미. 네이티브 ETH 전송량은 주말에 줄어듭니다(최근 6개월 주말 중앙값이 평일의 약 40%, 온체인 블록 표본과 일치). 그래서 일별 선이 토·일마다 내려가며, 수집 누락이 아니라 실제 활동 감소입니다.',
+                'method.ethMonetary.desc': 'ETH를 화폐로 측정하는 모델 (MV=PQ 교환방정식). L1/L2의 네이티브 ETH 전송만 집계하며, 스테이블코인, DeFi 토큰 등 다른 자산은 제외. 이는 이더리움의 광범위한 정산 활동에서 ETH의 직접적인 화폐 기능을 분리. Velocity = 6은 ETH의 가치저장 특성을 반영: 28% 스테이킹 잠금, ETF 이후 기관 축적, 장기 보유 행태. 이는 USD M1 velocity(~5.5x) 및 암호화폐 velocity 4-6x를 보여주는 학술 연구와 일치. 낮은 velocity는 더 높은 적정가치를 의미. 네이티브 ETH 전송량은 주말에 줄어듭니다(최근 6개월 주말 중앙값이 평일의 약 40%, 온체인 블록 표본과 일치). L1과 L2 전송량은 각각 완료된 최근 7일의 중앙값을 써서 주말 감소나 하루 급등에 값이 흔들리지 않게 합니다. L2 데이터는 약 8일 늦게 공개되어 L2의 7일은 그만큼 앞선 날짜입니다.',
                 'method.ecosystemSettlement.note': 'Velocity (150): 스테이블코인 회전율(~80/년) × 2배 DeFi 배수, BlockSci 4배 자기순환 조정으로 검증',
-                'method.ecosystemSettlement.desc': '이더리움을 정산 인프라로 측정하는 모델 (MV=PQ 교환방정식). 네이티브 ETH뿐 아니라 스테이블코인, DeFi 토큰, NFT 등 생태계 전체 토큰 활동을 집계. 이는 글로벌 정산 레이어로서 이더리움의 총 경제 처리량을 포착. Velocity = 150은 스테이블코인 회전율(~80x/년, McKinsey)을 기준으로, 고빈도 DeFi 스왑 상향 조정 및 봇/MEV 제거(70-93%, Visa 연구) 하향 조정. ETH Monetary보다 높은 velocity는 빠르게 움직이는 토큰 경제를 반영. L1 거래량은 완료된 최근 7일의 중앙값을 써서 하루 급등에 값이 흔들리지 않게 함.',
+                'method.ecosystemSettlement.desc': '이더리움을 정산 인프라로 측정하는 모델 (MV=PQ 교환방정식). 네이티브 ETH뿐 아니라 스테이블코인, DeFi 토큰, NFT 등 생태계 전체 토큰 활동을 집계. 이는 글로벌 정산 레이어로서 이더리움의 총 경제 처리량을 포착. Velocity = 150은 스테이블코인 회전율(~80x/년, McKinsey)을 기준으로, 고빈도 DeFi 스왑 상향 조정 및 봇/MEV 제거(70-93%, Visa 연구) 하향 조정. ETH Monetary보다 높은 velocity는 빠르게 움직이는 토큰 경제를 반영. L1과 L2 거래량은 각각 완료된 최근 7일의 중앙값을 써서 하루 급등에 값이 흔들리지 않게 함. L2 데이터는 약 8일 늦게 공개되어 L2의 7일은 그만큼 앞선 날짜임.',
                 'method.metcalfe.note': 'DAU-가치 계수가 크게 변동; 1.5 지수가 모든 상황에 적합하지 않을 수 있음',
                 'method.metcalfe.desc': '네트워크 가치는 활성 사용자/노드 수의 제곱에 비례하여 성장합니다. 원래 통신용으로 개발되었으며, 학술 연구자들(Alabi 2017, Peterson 2018)에 의해 비트코인과 이더리움에 대해 실증적으로 검증되었습니다. TVL을 네트워크 활동의 대리 지표로 사용합니다.',
                 'method.dcf.note': '할인율과 성장률 가정에 매우 민감합니다. 결과는 현재가의 3배로 상한을 둡니다. (1 + APR) ÷ (9% − 3%)는 항상 16.7 이상이라 상한이 늘 값을 정합니다(적정가 = 현재가 × 3, +200%).',
@@ -21381,8 +21381,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'appendix.model.validator': '요구수익률: 현재 APR vs 목표 수익률(6% = 무위험 + 스테이킹 프리미엄) 비교. 검증자 수익성 임계값에 초점.',
                 'appendix.model.appCapital': '가장 넓은 범위: 모든 온체인 자산(스테이블코인, ERC-20, NFT, RWA) 포함. 28% 스테이블코인 비율을 프록시로 사용. 시가총액 하한 개념.',
                 'appendix.model.metcalfe': '사용자 중심: 네트워크 가치 ∝ n^1.5 (선형과 n² 사이). TVL을 네트워크 활동 프록시로 사용. BTC/ETH에 대해 학술적으로 검증됨.',
-                'appendix.model.ethMonetary': 'ETH를 화폐로: ETH 이체에만 MV=PQ 적용. Velocity 6은 SoV 특성 반영.',
-                'appendix.model.ecosystemSettlement': '인프라 가치: 모든 토큰 이체에 MV=PQ 적용(L1은 7일 중앙값). Velocity 150은 스테이블코인 회전율 기반.',
+                'appendix.model.ethMonetary': 'ETH를 화폐로: ETH 이체에만 MV=PQ 적용(7일 중앙값). Velocity 6은 SoV 특성 반영.',
+                'appendix.model.ecosystemSettlement': '인프라 가치: 모든 토큰 이체에 MV=PQ 적용(7일 중앙값). Velocity 150은 스테이블코인 회전율 기반.',
                 'appendix.model.l2': '롤업 포함: L2 활동이 L1에서 정산되어 블록스페이스를 소비하고 EIP-1559를 통해 ETH를 소각하므로 L2 TVL에 2배 가중치.',
                 'appendix.model.staking': '단순 비율: 비스테이킹 공급량만 기반으로 ETH 가치 평가. 높은 스테이킹 % = 작은 유동 = 높은 적정가치. 가장 직접적 접근법.',
                 'appendix.model.commitment': '행동적: 스테이킹 + DeFi에 커밋된 ETH 기반으로 1.5배 프리미엄 적용. 보유자 확신과 장기 락업 신호에 초점.',
@@ -21840,9 +21840,9 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'method.staking.note': '为本仪表板开发的专有模型，缺乏同行评审或学术验证',
                 'method.staking.desc': '当流通供应量因质押而减少时，应用稀缺性溢价。随着更多ETH被锁定在验证者中（目前约28%），流动供应减少，理论上会增加价格上涨压力。平方根函数在捕捉稀缺效应的同时抑制极端估值。',
                 'method.ethMonetary.note': 'Velocity 6倍基于USD M1基准；从ETH转账数据实证推导',
-                'method.ethMonetary.desc': '将ETH作为货币来衡量（MV=PQ交换方程）。仅统计L1/L2上的原生ETH转账，排除稳定币、DeFi代币等其他资产。这将ETH的直接货币功能从以太坊更广泛的结算活动中分离出来。Velocity = 6反映ETH的价值储存特性：28%质押锁定、ETF后机构积累、长期持有行为。这与USD M1 velocity（~5.5x）及显示加密货币velocity为4-6x的学术研究一致。较低的velocity意味着更高的公允价值。原生ETH转账量在周末下降（近6个月周末中位数约为工作日的40%，与链上区块抽样一致），因此日线每逢周六、周日回落。这是真实活动变化，并非数据缺失。',
+                'method.ethMonetary.desc': '将ETH作为货币来衡量（MV=PQ交换方程）。仅统计L1/L2上的原生ETH转账，排除稳定币、DeFi代币等其他资产。这将ETH的直接货币功能从以太坊更广泛的结算活动中分离出来。Velocity = 6反映ETH的价值储存特性：28%质押锁定、ETF后机构积累、长期持有行为。这与USD M1 velocity（~5.5x）及显示加密货币velocity为4-6x的学术研究一致。较低的velocity意味着更高的公允价值。原生ETH转账量在周末下降（近6个月周末中位数约为工作日的40%，与链上区块抽样一致）。L1和L2转账量分别取最近7个完整日的中位数，避免周末回落或单日激增带动数值。L2数据约延迟8天公布，因此L2的7天相应更早。',
                 'method.ecosystemSettlement.note': 'Velocity (150): 稳定币周转率(~80/年) × 2倍DeFi乘数，经BlockSci 4倍自循环调整验证',
-                'method.ecosystemSettlement.desc': '将以太坊作为结算基础设施来衡量（MV=PQ交换方程）。统计整个生态系统的所有代币活动：稳定币、DeFi代币、NFT等，不仅是原生ETH。这捕捉了以太坊作为全球结算层的总经济吞吐量。Velocity = 150基于稳定币周转率（~80x/年，McKinsey），根据高频DeFi交换上调，并根据机器人/MEV移除（70-93%，Visa研究）下调。比ETH Monetary更高的velocity反映了快速流动的代币经济。L1交易量取最近7个完整日的中位数，避免单日激增带动数值。',
+                'method.ecosystemSettlement.desc': '将以太坊作为结算基础设施来衡量（MV=PQ交换方程）。统计整个生态系统的所有代币活动：稳定币、DeFi代币、NFT等，不仅是原生ETH。这捕捉了以太坊作为全球结算层的总经济吞吐量。Velocity = 150基于稳定币周转率（~80x/年，McKinsey），根据高频DeFi交换上调，并根据机器人/MEV移除（70-93%，Visa研究）下调。比ETH Monetary更高的velocity反映了快速流动的代币经济。L1和L2交易量分别取最近7个完整日的中位数，避免单日激增带动数值。L2数据约延迟8天公布，因此L2的7天相应更早。',
                 'method.metcalfe.note': 'DAU与价值的系数变化显著；1.5指数可能不适用于所有情况',
                 'method.metcalfe.desc': '网络价值与活跃用户/节点数量的平方成正比增长。最初为电信开发，该模型已被学术研究人员（Alabi 2017, Peterson 2018）对比特币和以太坊进行了实证验证。使用TVL作为网络活动的代理指标。',
                 'method.dcf.note': '对贴现率和增长率假设高度敏感。结果上限为当前价格的 3 倍：(1 + APR) ÷ (9% − 3%) 始终不低于 16.7，因此数值始终由上限决定（公允价值 = 价格 × 3，+200%）。',
@@ -21875,8 +21875,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'appendix.model.yield': '后向性：从当前质押APR反推市值。将ETH视为收益率暗示公允价值的债券。',
                 'appendix.model.validator': '所需回报：比较当前APR与目标收益率（6% = 无风险 + 质押溢价）。关注验证者盈利阈值。',
                 'appendix.model.tvl': 'DeFi聚焦：仅基于DeFi存款对ETH估值。使用从历史MC/TVL比率（2020-2023）推导的7倍乘数。',
-                'appendix.model.ethMonetary': 'ETH作为货币：仅对ETH转账应用MV=PQ。Velocity 6反映SoV特性。',
-                'appendix.model.ecosystemSettlement': '基础设施价值：对所有代币转账应用MV=PQ（L1取7日中位数）。Velocity 150基于稳定币周转率。',
+                'appendix.model.ethMonetary': 'ETH作为货币：仅对ETH转账应用MV=PQ（取7日中位数）。Velocity 6反映SoV特性。',
+                'appendix.model.ecosystemSettlement': '基础设施价值：对所有代币转账应用MV=PQ（取7日中位数）。Velocity 150基于稳定币周转率。',
                 'appendix.model.appCapital': '最广范围：包括所有链上资产（稳定币、ERC-20、NFT、RWA）。使用28%稳定币比率作为代理。市值下限概念。',
                 'appendix.model.metcalfe': '用户驱动：网络价值 ∝ n^1.5（介于线性和n²之间）。使用TVL作为网络活动代理。已对BTC/ETH进行学术验证。',
                 'appendix.model.settlement': '货币经济学：应用MV=PQ方程将ETH视为货币。Velocity 6反映SoV特性（质押、机构持有）。',
@@ -22357,9 +22357,9 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'method.staking.note': 'このダッシュボード用に開発された独自モデル。先哲や学術的検証なし',
                 'method.staking.desc': 'ステーキングにより流通供給量が減少した場合に希少性プレミアムを適用します。より多くのETHがバリデーターにロックされると（現在約28%）、流動性供給が縮小し、理論的に価格上昇圧力が高まります。平方根関数は希少性効果を捉えながら極端なバリュエーションを抑制します。',
                 'method.ethMonetary.note': 'Velocity 6倍はUSD M1ベンチマーク；ETH送金データから実証的に導出',
-                'method.ethMonetary.desc': 'ETHを通貨として測定するモデル（MV=PQ交換方程式）。L1/L2のネイティブETH送金のみを集計し、ステーブルコイン、DeFiトークンなど他の資産は除外。これによりイーサリアムの広範な決済活動からETHの直接的な通貨機能を分離。Velocity = 6はETHの価値貯蔵特性を反映：28%ステーキングロック、ETF後の機関蓄積、長期保有行動。これはUSD M1 velocity（~5.5x）および暗号通貨velocityが4-6xであることを示す学術研究と一致。低いvelocityはより高い適正価値を意味。ネイティブETH送金量は週末に減ります（直近6か月の週末中央値は平日の約40%、オンチェーンのブロック抽出と一致）。そのため日次の線は毎週土・日に下がりますが、データ欠落ではなく実際の活動減少です。',
+                'method.ethMonetary.desc': 'ETHを通貨として測定するモデル（MV=PQ交換方程式）。L1/L2のネイティブETH送金のみを集計し、ステーブルコイン、DeFiトークンなど他の資産は除外。これによりイーサリアムの広範な決済活動からETHの直接的な通貨機能を分離。Velocity = 6はETHの価値貯蔵特性を反映：28%ステーキングロック、ETF後の機関蓄積、長期保有行動。これはUSD M1 velocity（~5.5x）および暗号通貨velocityが4-6xであることを示す学術研究と一致。低いvelocityはより高い適正価値を意味。ネイティブETH送金量は週末に減ります（直近6か月の週末中央値は平日の約40%、オンチェーンのブロック抽出と一致）。L1とL2の送金量はそれぞれ直近7確定日の中央値を使い、週末の減少や1日だけの急増で値が振れないようにします。L2データは約8日遅れて公開されるため、L2の7日間はその分早い日付です。',
                 'method.ecosystemSettlement.note': 'Velocity (150): ステーブルコイン回転率(~80/年) × 2倍DeFi乗数、BlockSci 4倍自己循環調整で検証',
-                'method.ecosystemSettlement.desc': 'イーサリアムを決済インフラとして測定するモデル（MV=PQ交換方程式）。ネイティブETHだけでなく、ステーブルコイン、DeFiトークン、NFTなどエコシステム全体のトークン活動を集計。これによりグローバル決済レイヤーとしてのイーサリアムの総経済スループットを捕捉。Velocity = 150はステーブルコイン回転率（~80x/年、McKinsey）を基準に、高頻度DeFiスワップで上方調整、ボット/MEV除去（70-93%、Visa研究）で下方調整。ETH Monetaryより高いvelocityは高速で動くトークン経済を反映。L1取引量は直近7確定日の中央値を使い、1日だけの急増で値が振れないようにする。',
+                'method.ecosystemSettlement.desc': 'イーサリアムを決済インフラとして測定するモデル（MV=PQ交換方程式）。ネイティブETHだけでなく、ステーブルコイン、DeFiトークン、NFTなどエコシステム全体のトークン活動を集計。これによりグローバル決済レイヤーとしてのイーサリアムの総経済スループットを捕捉。Velocity = 150はステーブルコイン回転率（~80x/年、McKinsey）を基準に、高頻度DeFiスワップで上方調整、ボット/MEV除去（70-93%、Visa研究）で下方調整。ETH Monetaryより高いvelocityは高速で動くトークン経済を反映。L1とL2の取引量はそれぞれ直近7確定日の中央値を使い、1日だけの急増で値が振れないようにする。L2データは約8日遅れて公開されるため、L2の7日間はその分早い日付になる。',
                 'method.metcalfe.note': 'DAUと価値の係数は大きく変動；1.5指数が全ての状況に適合するとは限らない',
                 'method.metcalfe.desc': 'ネットワーク価値はアクティブユーザー/ノード数の二乗に比例して成長します。元々は通信用に開発され、このモデルはビットコインとイーサリアムについて学術研究者（Alabi 2017、Peterson 2018）によって実証的に検証されています。TVLをネットワーク活動の代理指標として使用します。',
                 'method.dcf.note': '割引率と成長率の仮定に非常に敏感です。結果は現在価格の 3 倍を上限とします。(1 + APR) ÷ (9% − 3%) は常に 16.7 以上のため、上限が常に値を決めます（適正価値 = 価格 × 3、+200%）。',
@@ -22392,8 +22392,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 'appendix.model.yield': '後ろ向き：現在のステーキングAPRから時価総額を逆算。ETHを利回りが適正価値を示す債券として扱う。',
                 'appendix.model.validator': '要求収益：現在APR vs 目標利回り（6% = リスクフリー + ステーキングプレミアム）を比較。バリデーター収益性閾値に焦点。',
                 'appendix.model.tvl': 'DeFi中心：DeFi預金のみに基づいてETHを評価。過去のMC/TVL比率（2020-2023）から導出された7倍マルチプルを使用。',
-                'appendix.model.ethMonetary': 'ETHを貨幣として：ETH移転のみにMV=PQを適用。Velocity 6はSoV特性を反映。',
-                'appendix.model.ecosystemSettlement': 'インフラ価値：全トークン移転にMV=PQを適用（L1は7日中央値）。Velocity 150はステーブルコイン回転率に基づく。',
+                'appendix.model.ethMonetary': 'ETHを貨幣として：ETH移転のみにMV=PQを適用（7日中央値）。Velocity 6はSoV特性を反映。',
+                'appendix.model.ecosystemSettlement': 'インフラ価値：全トークン移転にMV=PQを適用（7日中央値）。Velocity 150はステーブルコイン回転率に基づく。',
                 'appendix.model.appCapital': '最広範囲：全てのオンチェーン資産（ステーブルコイン、ERC-20、NFT、RWA）を含む。28%ステーブルコイン比率をプロキシとして使用。時価総額フロア概念。',
                 'appendix.model.metcalfe': 'ユーザー駆動：ネットワーク価値 ∝ n^1.5（線形とn²の間）。TVLをネットワーク活動のプロキシとして使用。BTC/ETHで学術的に検証済み。',
                 'appendix.model.settlement': '貨幣経済学：MV=PQ方程式を適用しETHを貨幣として扱う。Velocity 6はSoV特性（ステーキング、機関保有）を反映。',
@@ -23119,7 +23119,6 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             l2DailyVolume: 0,
             l2TotalVolume: 0,
             bridgeDailyVolume: 0,
-            dailySettlement: 0,
             l1VolumeHistory: [],
             l1TotalVolumeHistory: [],
             l2VolumeHistory: [],
@@ -24177,7 +24176,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
         // ═══════════════════════════════════════════════════════════════════
         // 2026-10-15 속도 2차: 차트 전용 L2 표 5개(브릿지·L2 DEX·브릿지 총량·L2 활성 주소·L2 스테이블 볼륨,
         // gzip ~434KB)는 헤드라인·적정가 계산에 안 들어가서 첫 로드에서 빼고, 해당 카드가 화면에 가까워지면 받는다.
-        // 계산에 들어가는 표(L2 TVL·L2 전체 볼륨=dailySettlement/ecosystemSettlement·L2 tx)는 그대로 첫 로드.
+        // 계산에 들어가는 표(L2 TVL·L2 전체 볼륨=ethMonetary/ecosystemSettlement·L2 tx)는 그대로 첫 로드.
         // 집계 코드는 예전 fetchFreshSupabaseData 안의 것을 그대로 옮김(숫자 동일).
         // ═══════════════════════════════════════════════════════════════════
         const DEFERRED_L2_CARDS = [
@@ -24489,12 +24488,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 
                 if (gasData.length > 10) {
                     log(`   ✓ Gas: ${gasData.length} records`);
-                    // Exclude today and yesterday (incomplete data causes spikes)
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const twoDaysAgo = new Date(today);
-                    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-                    
+                    // Exclude today and yesterday, UTC (incomplete data causes spikes)
                     state.supabaseGasHistory = gasData
                         .map(d => ({
                             date: new Date(d.date), 
@@ -24504,7 +24498,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                             utilization: parseFloat(d.gas_utilization || 0),
                             feesUsd: parseFloat(d.fees_usd || 0)
                         }))
-                        .filter(d => d.date.getTime() <= twoDaysAgo.getTime())
+                        .filter(d => d.date.getTime() <= lastFeeDay())
                         .reverse();
                     log(`   ✓ Gas (filtered): ${state.supabaseGasHistory.length} records`);
                     
@@ -24769,13 +24763,6 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     }
                 }
                 
-                // Calculate total dailySettlement (L1 ETH + L2 ETH only)
-                // Bridge volume is already included in L1 ETH transfers, so we exclude it to avoid double counting
-                if (state.l1DailyVolume || state.l2DailyVolume) {
-                    state.dailySettlement = (state.l1DailyVolume || 0) + (state.l2DailyVolume || 0);
-                    log(`   ✓ Daily Settlement: $${(state.dailySettlement / 1e9).toFixed(2)}B (L1 ETH + L2 ETH, excl. Bridge)`);
-                }
-                
                 // Whale Transactions (1000+ ETH)
                 if (whaleTxData && whaleTxData.length > 0) {
                     log(`   ✓ Whale TX: ${whaleTxData.length} records`);
@@ -25021,7 +25008,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 };
                 // setCachedData(cacheableState); // Cache disabled
                 
-                // Re-render valuations with complete data (dailySettlement now available)
+                // Re-render valuations with complete data (volume histories now available)
                 if (typeof renderValuations === 'function') {
                     renderValuations();
                     log('   → Valuations re-rendered with complete Supabase data');
@@ -27542,11 +27529,12 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             const last = history[history.length - 1];
             return last && Date.now() - last.date < 3 * 86400000 ? history.slice(0, -1) : history;
         }
-        // Ecosystem Settlement의 L1 입력: date까지 완료된 날 중 마지막 날로 끝나는 달력 7일의 중앙값.
+        // MV=PQ 두 모델의 전송액 입력(L1·L2 각각): date까지 완료된 날 중 마지막 날로 끝나는 달력 7일의 중앙값.
+        // 창은 이력마다 자기 마지막 날 기준이라, 약 8일 늦는 L2는 L2의 마지막 완료일로 끝나는 7일을 쓴다.
         // 오늘(UTC)과 date 뒤의 값은 쓰지 않고, 빠진 날은 0으로 채우지 않고 건너뛴다.
         // 7일 중 4일(과반)이 안 되면 급등 하루가 중앙값을 정할 수 있어, 4일이 찼던 마지막 창의 값을 이어 쓴다.
         // 앞선 창이 없는 이력 맨 앞 사흘만 그때까지 있는 값으로 계산한다.
-        function l1VolumeMedian7d(history, date = new Date()) {
+        function volumeMedian7d(history, date = new Date()) {
             const DAY = 86400000, end = Math.min(+date, Math.floor(Date.now() / DAY) * DAY - 1);
             const h = (history || []).filter(d => d.value > 0 && +d.date <= end);
             if (!h.length) return 0;
@@ -27555,6 +27543,11 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             while (i >= 0 && windowAt(i).length < 4) i--;
             const v = windowAt(i < 0 ? h.length - 1 : i).map(d => d.value).sort((a, b) => a - b), m = v.length >> 1;
             return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+        }
+        // 수수료를 확정으로 보는 마지막 날 = UTC 그저께. 표의 하루는 UTC 기준이라, 보는 사람의 현지 자정으로
+        // 자르면 같은 시각에도 시간대마다 다른 날의 수수료를 써서 P/S와 Fee Yield가 달라진다.
+        function lastFeeDay() {
+            return (Math.floor(Date.now() / 86400000) - 2) * 86400000;
         }
         // Days without a collected fee are NULL in the table: leave them out, never draw them as 0.
         function blobFeePoints(rows) {
@@ -27601,7 +27594,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             return t('chart.spike', '{d}: {v}, above the chart range').replace('{d}', note.dataset.day).replace('{v}', () => note.dataset.value);
         }
         // Days whose L1 total volume is >4x the median of the 7 days on each side (one-day aggregation spikes,
-        // e.g. 2026-09-06 11.8x). The model reads the 7-day median (l1VolumeMedian7d); the composite chart just labels the day.
+        // e.g. 2026-09-06 11.8x). The model reads the 7-day median (volumeMedian7d); the composite chart just labels the day.
         function dataReviewDays() {
             const h = state.l1TotalVolumeHistory || [];
             if (h._reviewDays && h._reviewDays.n === h.length) return h._reviewDays.set;
@@ -29971,7 +29964,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
         // Returns { value, source } or null if cannot calculate
         function calculateSingleModel(modelId, data) {
             const { price, supply, tvl, stakedEth, l2Tvl, fees, stables, stakingApr, 
-                    dailySettlement, l1Volume7d, l2TotalVolume, ethInDefi } = data;
+                    ethVolume7d, l1Volume7d, l2Volume7d, ethInDefi } = data;
             const C = MODEL_CONSTANTS;
             
             switch (modelId) {
@@ -30084,9 +30077,9 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     break;
                     
                 case 'ethMonetary':
-                    if (dailySettlement > 0 && supply > 0) {
+                    if (ethVolume7d > 0 && supply > 0) {
                         return {
-                            value: (dailySettlement * 365 / C.ETH_VELOCITY) / supply,
+                            value: (ethVolume7d * 365 / C.ETH_VELOCITY) / supply,
                             source: `Velocity=${C.ETH_VELOCITY} (ETH turnover ≈ USD M1)`
                         };
                     }
@@ -30094,7 +30087,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     
                 case 'ecosystemSettlement':
                     if (supply > 0) {
-                        const dailyEcosystemVolume = (l1Volume7d || 0) + (l2TotalVolume || 0);
+                        const dailyEcosystemVolume = (l1Volume7d || 0) + (l2Volume7d || 0);
                         if (dailyEcosystemVolume > 0) {
                             return {
                                 value: (dailyEcosystemVolume * 365 / C.ECOSYSTEM_VELOCITY) / supply,
@@ -30119,8 +30112,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             commitmentPremium: { name: 'Liquidity Premium', formula: 'Price × √(Supply ÷ Liquid Float)', reliability: 1 },
             appCapital: { name: 'App Capital', formula: 'AppCapital ÷ Supply', reliability: 2 },
             validatorEcon: { name: 'Validator Economics', formula: 'Price × (Target ÷ APR)', reliability: 2 },
-            ethMonetary: { name: 'ETH Monetary (MV=PQ)', formula: '(L1 ETH Vol + L2 ETH Vol) × 365 ÷ ETH Velocity ÷ Supply', reliability: 2 },
-            ecosystemSettlement: { name: 'Ecosystem Settlement (MV=PQ)', formula: '(L1 Total Vol 7D Median + L2 Total Vol) × 365 ÷ Ecosystem Velocity ÷ Supply', reliability: 2 }
+            ethMonetary: { name: 'ETH Monetary (MV=PQ)', formula: '(L1 ETH Vol 7D Median + L2 ETH Vol 7D Median) × 365 ÷ ETH Velocity ÷ Supply', reliability: 2 },
+            ecosystemSettlement: { name: 'Ecosystem Settlement (MV=PQ)', formula: '(L1 Total Vol 7D Median + L2 Total Vol 7D Median) × 365 ÷ Ecosystem Velocity ÷ Supply', reliability: 2 }
         };
         
         // Prepare data object from current state - prefers state values, falls back to history
@@ -30146,27 +30139,11 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             const blobFeesUsd = (state.blobFees || 0) * price;
             const fees = l1Fees + blobFeesUsd;
             
-            // dailySettlement: check each source explicitly
-            let dailySettlement = 0;
-            if (state.dailySettlement > 0) {
-                dailySettlement = state.dailySettlement;
-            } else if ((state.l1DailyVolume || 0) + (state.l2DailyVolume || 0) > 0) {
-                dailySettlement = (state.l1DailyVolume || 0) + (state.l2DailyVolume || 0);
-            } else {
-                const histL1 = getHistoryValue(state.l1VolumeHistory);
-                const histL2 = getHistoryValue(state.l2VolumeHistory);
-                dailySettlement = histL1 + histL2;
-            }
-            
-            // Total volumes for Ecosystem Settlement (L1 = 7-day median; state.l1TotalVolume is the card's one-day value)
-            const l1Volume7d = l1VolumeMedian7d(state.l1TotalVolumeHistory) || state.l1Volume7dSnapshot || 0;
-            
-            let l2TotalVolume = 0;
-            if (state.l2TotalVolume > 0) {
-                l2TotalVolume = state.l2TotalVolume;
-            } else {
-                l2TotalVolume = getHistoryValue(state.l2TotalVolumeHistory);
-            }
+            // Transfer volumes = 7-day medians. state.l1/l2DailyVolume and l1/l2TotalVolume are the cards' one-day values.
+            // Bridge volume is already inside L1 ETH transfers, so it is not added.
+            const ethVolume7d = volumeMedian7d(state.l1VolumeHistory) + volumeMedian7d(state.l2VolumeHistory) || state.ethVolume7dSnapshot || 0;
+            const l1Volume7d = volumeMedian7d(state.l1TotalVolumeHistory) || state.l1Volume7dSnapshot || 0;
+            const l2Volume7d = volumeMedian7d(state.l2TotalVolumeHistory) || state.l2Volume7dSnapshot || 0;
             
             // Stablecoins
             const stables = state.stablecoins || 0;
@@ -30185,9 +30162,9 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 fees,
                 stables,
                 stakingApr,
-                dailySettlement,
+                ethVolume7d,
                 l1Volume7d,
-                l2TotalVolume,
+                l2Volume7d,
                 ethInDefi
             };
         }
@@ -30261,7 +30238,6 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 txTotal: state.txTotal,
                 exchangeReserve: state.exchangeReserve,
                 circulatingSupply: state.circulatingSupply,
-                dailySettlement: state.dailySettlement,
                 l1DailyVolume: state.l1DailyVolume,
                 l2DailyVolume: state.l2DailyVolume,
                 modelsCount: models.length
@@ -31142,11 +31118,11 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
         function renderValuationSnapshot() {
             let snap;
             try { snap = JSON.parse(localStorage.getItem('ethval:lastModelData') || 'null'); } catch (e) { return; }
-            if (!snap || !snap.d || !(snap.d.l1Volume7d > 0) || Date.now() - snap.t > 24 * 3600 * 1000) return;
+            if (!snap || !snap.d || !(snap.d.ethVolume7d > 0) || Date.now() - snap.t > 24 * 3600 * 1000) return;
             const d = snap.d;
             const map = { price: d.price, circulatingSupply: d.supply, tvl: d.tvl, stakedEth: d.stakedEth, l2Tvl: d.l2Tvl,
-                fees: d.fees, blobFees: 0, stablecoins: d.stables, stakingApr: d.stakingApr, dailySettlement: d.dailySettlement,
-                l1Volume7dSnapshot: d.l1Volume7d, l2TotalVolume: d.l2TotalVolume, ethInDefi: d.ethInDefi };
+                fees: d.fees, blobFees: 0, stablecoins: d.stables, stakingApr: d.stakingApr, ethInDefi: d.ethInDefi,
+                ethVolume7dSnapshot: d.ethVolume7d, l1Volume7dSnapshot: d.l1Volume7d, l2Volume7dSnapshot: d.l2Volume7d };
             const saved = {};
             Object.keys(map).forEach(k => { saved[k] = state[k]; if (!(state[k] > 0)) state[k] = map[k]; });
             window.__ethvalSnapshotRender = true;
@@ -31707,19 +31683,9 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 // ═══════════════════════════════════════════════════════════════════
                 let gasPriceSource = 'fallback';
                 if (state.supabaseGasHistory?.length > 0) {
-                    // Exclude today and yesterday (incomplete data)
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const twoDaysAgo = new Date(today);
-                    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-                    
-                    // Use actual avg_gas_price_gwei from Supabase (Dune source)
+                    // Use actual avg_gas_price_gwei from Supabase (Dune source); recent days were already cut at load
                     state.gasPriceHistory = state.supabaseGasHistory
-                        .filter(d => {
-                            const dDate = new Date(d.date);
-                            dDate.setHours(0, 0, 0, 0);
-                            return d.gasPrice > 0 && dDate.getTime() <= twoDaysAgo.getTime();
-                        })
+                        .filter(d => d.gasPrice > 0)
                         .map(d => ({
                             date: d.date,
                             value: d.gasPrice  // Direct gas price, no multiplier
@@ -31742,17 +31708,8 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 if (state.supabaseBlobHistory?.length > 0) {
                     blobSource = 'supabase';
                     
-                    // 오늘과 어제 데이터 제외 (불완전할 수 있음)
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const yesterday = new Date(today);
-                    yesterday.setDate(yesterday.getDate() - 1);
-                    
-                    const filteredBlob = state.supabaseBlobHistory.filter(d => {
-                        const dDate = new Date(d.date);
-                        dDate.setHours(0, 0, 0, 0);
-                        return dDate.getTime() < yesterday.getTime();
-                    });
+                    // 오늘과 어제(UTC) 데이터 제외 (불완전할 수 있음)
+                    const filteredBlob = state.supabaseBlobHistory.filter(d => d.date.getTime() <= lastFeeDay());
                     
                     // 최근 1일 값 (마지막 완전한 데이터)
                     const lastDay = filteredBlob[filteredBlob.length - 1];
@@ -33052,8 +33009,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 const ethInDefi = price > 0 ? tvl / price : 0;
                 const modelData = {
                     price, supply, tvl, stakedEth, l2Tvl, fees, 
-                    stables, stakingApr, ethInDefi,
-                    dailySettlement: 0, l1Volume7d: 0, l2TotalVolume: 0
+                    stables, stakingApr, ethInDefi
                 };
                 
                 // Calculate models 1-10 using unified function
@@ -33067,78 +33023,35 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     }
                 }
                 
-                // 11. ETH Monetary (MV=PQ) - special handling for historical data
+                // 11-12. MV=PQ models: 7-day medians as of that day; the last point uses the cards' current window
+                const volumeDay = isLastPoint ? new Date() : date;
+                
+                // 11. ETH Monetary: L1 ETH + L2 ETH only (bridge excluded to avoid double counting)
                 const ethVelocity = MODEL_CONSTANTS.ETH_VELOCITY;
-                if (isLastPoint) {
-                    // Use history[-2] to skip incomplete last day (consistent with getCurrentModelData)
-                    const getHistVal = (hist) => {
-                        if (!hist || hist.length === 0) return 0;
-                        if (hist.length < 2) return hist[0]?.value || 0;
-                        return hist[hist.length - 2]?.value || hist[hist.length - 1]?.value || 0;
-                    };
-                    let dailySettlement = 0;
-                    if (state.dailySettlement > 0) {
-                        dailySettlement = state.dailySettlement;
-                    } else if ((state.l1DailyVolume || 0) + (state.l2DailyVolume || 0) > 0) {
-                        dailySettlement = (state.l1DailyVolume || 0) + (state.l2DailyVolume || 0);
-                    } else {
-                        dailySettlement = getHistVal(state.l1VolumeHistory) + getHistVal(state.l2VolumeHistory);
-                    }
-                    if (dailySettlement > 0) {
-                        const ethMonetaryValue = (dailySettlement * 365 / ethVelocity) / supply;
-                        results.ethMonetary.push({ date, value: ethMonetaryValue });
-                    }
-                } else {
-                    // Use L1 ETH + L2 ETH only (exclude bridge to avoid double counting)
-                    const l1Volume = findClosest(state.l1VolumeHistory, date, 7) || 0;
-                    const l2Volume = closestOrHeld(state.l2VolumeHistory, date) || 0;
-                    const totalSettlement = l1Volume + l2Volume; // Bridge excluded
-                    
-                    if (totalSettlement > 0) {
-                        const ethMonetaryValue = (totalSettlement * 365 / ethVelocity) / supply;
-                        results.ethMonetary.push({ date, value: ethMonetaryValue });
-                    } else if (tvl > 0 && price > 0) {
-                        // Fallback: estimate based on TVL if no volume data
-                        const currentTvl = state.tvl || 58000000000;
-                        const baselineSettlement = 5000000000; // $5B baseline
-                        const tvlRatio = tvl / currentTvl;
-                        const estimatedSettlement = baselineSettlement * Math.pow(tvlRatio, 0.7);
-                        const ethMonetaryValue = (estimatedSettlement * 365 / ethVelocity) / supply;
-                        results.ethMonetary.push({ date, value: ethMonetaryValue });
-                    }
+                const ethVolume7d = volumeMedian7d(state.l1VolumeHistory, volumeDay) + volumeMedian7d(state.l2VolumeHistory, volumeDay);
+                if (ethVolume7d > 0) {
+                    results.ethMonetary.push({ date, value: (ethVolume7d * 365 / ethVelocity) / supply });
+                } else if (!isLastPoint && tvl > 0 && price > 0) {
+                    // Fallback: estimate based on TVL if no volume data
+                    const currentTvl = state.tvl || 58000000000;
+                    const baselineSettlement = 5000000000; // $5B baseline
+                    const tvlRatio = tvl / currentTvl;
+                    const estimatedSettlement = baselineSettlement * Math.pow(tvlRatio, 0.7);
+                    results.ethMonetary.push({ date, value: (estimatedSettlement * 365 / ethVelocity) / supply });
                 }
                 
-                // 12. Ecosystem Settlement (MV=PQ) - special handling for historical data
+                // 12. Ecosystem Settlement: all tokens on L1 + L2
                 const ecosystemVelocity = MODEL_CONSTANTS.ECOSYSTEM_VELOCITY;
-                if (isLastPoint) {
-                    // Use history[-2] to skip incomplete last day (consistent with getCurrentModelData)
-                    const getHistVal = (hist) => {
-                        if (!hist || hist.length === 0) return 0;
-                        if (hist.length < 2) return hist[0]?.value || 0;
-                        return hist[hist.length - 2]?.value || hist[hist.length - 1]?.value || 0;
-                    };
-                    const l2TotalVolume = state.l2TotalVolume > 0 ? state.l2TotalVolume : getHistVal(state.l2TotalVolumeHistory);
-                    const dailyEcosystemVolume = l1VolumeMedian7d(state.l1TotalVolumeHistory) + l2TotalVolume;
-                    const ecosystemValue = (dailyEcosystemVolume * 365 / ecosystemVelocity) / supply;
-                    results.ecosystemSettlement.push({ date, value: ecosystemValue });
-                } else {
-                    // Use historical total volume data if available, otherwise estimate
-                    const l1TotalHist = l1VolumeMedian7d(state.l1TotalVolumeHistory, date);
-                    const l2TotalHist = closestOrHeld(state.l2TotalVolumeHistory, date) || 0;
-                    
-                    if (l1TotalHist > 0 || l2TotalHist > 0) {
-                        const totalEcosystemVolume = l1TotalHist + l2TotalHist;
-                        const ecosystemValue = (totalEcosystemVolume * 365 / ecosystemVelocity) / supply;
-                        results.ecosystemSettlement.push({ date, value: ecosystemValue });
-                    } else if (tvl > 0) {
-                        // Fallback: estimate based on TVL ratio
-                        const currentTvl = state.tvl || 58000000000;
-                        const baselineEcosystem = 787500000000; // $787.5B baseline (L1+L2)
-                        const tvlRatio = tvl / currentTvl;
-                        const estimatedEcosystem = baselineEcosystem * Math.pow(tvlRatio, 0.8);
-                        const ecosystemValue = (estimatedEcosystem * 365 / ecosystemVelocity) / supply;
-                        results.ecosystemSettlement.push({ date, value: ecosystemValue });
-                    }
+                const totalVolume7d = volumeMedian7d(state.l1TotalVolumeHistory, volumeDay) + volumeMedian7d(state.l2TotalVolumeHistory, volumeDay);
+                if (isLastPoint || totalVolume7d > 0) {
+                    results.ecosystemSettlement.push({ date, value: (totalVolume7d * 365 / ecosystemVelocity) / supply });
+                } else if (tvl > 0) {
+                    // Fallback: estimate based on TVL ratio
+                    const currentTvl = state.tvl || 58000000000;
+                    const baselineEcosystem = 787500000000; // $787.5B baseline (L1+L2)
+                    const tvlRatio = tvl / currentTvl;
+                    const estimatedEcosystem = baselineEcosystem * Math.pow(tvlRatio, 0.8);
+                    results.ecosystemSettlement.push({ date, value: (estimatedEcosystem * 365 / ecosystemVelocity) / supply });
                 }
             }
             
@@ -34071,7 +33984,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
             // Every model goes through the same calculateSingleModel() the valuation cards use, so the
             // simulator's "current fair value" at reset is exactly the headline composite (2026-10-14 fix:
             // the simulator used to carry its own inline formulas + its own inputs → $4,349.9 vs $4,338.4).
-            var cardModel = function(id, p) { var r = calculateSingleModel(id, { price: p.price, supply: p.supply, tvl: p.tvl, stakedEth: p.stakedEth, l2Tvl: p.l2Tvl, fees: p.fees, stables: p.stablecoins, stakingApr: p.stakingApr, dailySettlement: p.dailySettlement, l1Volume7d: p.l1Volume7d, l2TotalVolume: p.l2TotalVolume, ethInDefi: p.ethInDefi > 0 ? p.ethInDefi : (p.price > 0 ? p.tvl / p.price : 0) }); return r ? r.value : NaN; };
+            var cardModel = function(id, p) { var r = calculateSingleModel(id, { price: p.price, supply: p.supply, tvl: p.tvl, stakedEth: p.stakedEth, l2Tvl: p.l2Tvl, fees: p.fees, stables: p.stablecoins, stakingApr: p.stakingApr, ethVolume7d: p.ethVolume7d, l1Volume7d: p.l1Volume7d, l2Volume7d: p.l2Volume7d, ethInDefi: p.ethInDefi > 0 ? p.ethInDefi : (p.price > 0 ? p.tvl / p.price : 0) }); return r ? r.value : NaN; };
             const MODELS = {
                 tvlMultiple: {
                     name: 'TVL Multiple',
@@ -34134,9 +34047,9 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     color: '#ec4899',
                     calc: function(p) {
                         // L1+L2 total volume (ETH + all ERC-20 tokens)
-                        // Same L1 (7-day median) and L2 inputs as the card
+                        // Same L1 and L2 inputs (7-day medians) as the card
                         var l1Vol = p.l1Volume7d || baseParams.l1Volume7d || 368000000000;
-                        var l2Vol = p.l2TotalVolume || baseParams.l2TotalVolume || 419500000000;
+                        var l2Vol = p.l2Volume7d || baseParams.l2Volume7d || 419500000000;
                         var totalVolume = l1Vol + l2Vol;
                         // Scales with TVL (50%) and Active Addresses (100%)
                         var tvlRatio = p.tvl / (baseParams.tvl || 70000000000);
@@ -34265,14 +34178,6 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                 if (cardData.stables > 0) stablesValue = cardData.stables;
                 baseStakingRatio = (stakedEth / supply) * 100;
                 
-                // Get L2 Total Volume from state (using history[-2] to skip incomplete day)
-                var getHistoryValue = function(history) {
-                    if (!history || history.length === 0) return 0;
-                    if (history.length < 2) return history[0]?.value || 0;
-                    return history[history.length - 2]?.value || history[history.length - 1]?.value || 0;
-                };
-                var l2TotalVolumeValue = state.l2TotalVolume > 0 ? state.l2TotalVolume : getHistoryValue(state.l2TotalVolumeHistory);
-
                 // Store base parameters - all from Supabase (day before latest)
                 baseParams = {
                     price: state.price,
@@ -34284,10 +34189,10 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                     stablecoins: stablesValue,
                     l2Tvl: cardData.l2Tvl || state.l2Tvl || 12000000000,
                     ethInDefi: cardData.ethInDefi || 0,
-                    dailySettlement: cardData.dailySettlement || state.dailySettlement || (state.l1DailyVolume || 0) + (state.l2DailyVolume || 0),
+                    ethVolume7d: cardData.ethVolume7d,
                     activeAddresses: activeAddressesValue,
                     l1Volume7d: cardData.l1Volume7d || 368000000000,
-                    l2TotalVolume: cardData.l2TotalVolume || l2TotalVolumeValue || 419500000000
+                    l2Volume7d: cardData.l2Volume7d || 419500000000
                 };
                 
                 // Set market price display
@@ -34432,7 +34337,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
                         l2Tvl: baseParams.l2Tvl * effectiveTvlMult,
                         ethInDefi: (baseParams.ethInDefi || 0) * effectiveTvlMult,
                         fees: baseParams.fees * effectiveFeesMult,
-                        dailySettlement: baseParams.dailySettlement * activeAddressesEffectSettlement, // ETH settlement affected by active addresses
+                        ethVolume7d: baseParams.ethVolume7d * activeAddressesEffectSettlement, // ETH settlement affected by active addresses
                         stakedEth: baseParams.supply * stakingPct,
                         stakingApr: simStakingApr,
                         stablecoins: baseParams.stablecoins * stablesMult,
@@ -37520,7 +37425,7 @@ html body .ai-commentary-footer { opacity: 1; margin-top: 24px; text-align: left
     })();
     </script>
     <script src="news-impact.js?v=20261015k" defer></script>
-    <script src="ethval-extras.js?v=20270101c" defer></script>
+    <script src="ethval-extras.js?v=20270102a" defer></script>
     <script src="share-card.js?v=20261015d" defer></script>
     <script src="valuation-dist.js?v=20261013b" defer></script>
     <script src="fv-band.js?v=20261014b" defer></script>

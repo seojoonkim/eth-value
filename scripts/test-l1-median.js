@@ -9,7 +9,7 @@ function grab(start) {
     const i = html.indexOf('\n        ' + start);
     return i < 0 ? '' : html.slice(i, html.indexOf('\n        }', i) + 10) + ';';
 }
-const source = ['function dropOpenDay(', 'function l1VolumeMedian7d(', 'const MODEL_CONSTANTS = {', 'function calculateSingleModel(',
+const source = ['function dropOpenDay(', 'function volumeMedian7d(', 'const MODEL_CONSTANTS = {', 'function calculateSingleModel(',
     'const MODEL_METADATA = {', 'function getCurrentModelData(', 'async function calculateHistoricalFairValues('].map(grab).join('\n');
 
 // rows: [['2026-12-24', 70.9], ...] — DB 행 그대로(null 가능). 적재 코드와 같은 순서로 state를 만든다.
