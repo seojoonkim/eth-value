@@ -1732,7 +1732,14 @@ async function collect_protocol_fees() {
 // 5. Staking Data (DefiLlama Yields API - admin.html 방식)
 // ============================================================
 async function collect_staking() {
-    
+    // 스테이킹 양 = Lido 예치금(USD) ÷ 그날 종가 ÷ Lido 점유율. 종가가 없는 날은 저장하지 않는다.
+    // (예전엔 3500달러로 나눠서 종가가 들어올 때까지 최근 이틀이 반토막으로 저장됐다.)
+    const { data: prices, error: priceError } = await supabase.from('historical_eth_price').select('date, close').order('date', { ascending: false }).limit(1100);
+    const priceMap = new Map((prices || []).map(p => [p.date, parseFloat(p.close)]).filter(([, close]) => close > 0));
+    if (!priceMap.size) return result.fail(`ETH prices unavailable (${priceError?.message || 'no rows'}), kept existing rows`);
+    const noPrice = [];
+    const logNoPrice = () => { if (noPrice.length) console.log(`  ⏭️ staking: no ETH close for ${noPrice.join(', ')}, not saved`); };
+
     // Primary: DefiLlama yields API (APR + TVL 동시에)
     const yieldData = await fetchJSON('https://yields.llama.fi/chart/747c1d2a-c668-4682-b9f9-296708a3dd90');
     
@@ -1746,9 +1753,6 @@ async function collect_staking() {
             return result.fail('No staking data available');
         }
         
-        const { data: prices } = await supabase.from('historical_eth_price').select('date, close').order('date', { ascending: false }).limit(1100);
-        const priceMap = new Map(prices?.map(p => [p.date, parseFloat(p.close)]) || []);
-        
         const cutoff = Date.now() / 1000 - (1095 * 86400);
         const records = [];
         
@@ -1757,9 +1761,10 @@ async function collect_staking() {
             
             const date = new Date(point.date * 1000).toISOString().split('T')[0];
             const lidoTvlUsd = point.totalLiquidityUSD || 0;
-            const price = priceMap.get(date) || 3500;
+            const price = priceMap.get(date);
             
             if (lidoTvlUsd <= 0) continue;
+            if (!price) { noPrice.push(date); continue; }
             
             const lidoStakedEth = lidoTvlUsd / price;
             const totalStakedEth = lidoStakedEth / 0.28; // Lido ~28% market share
@@ -1782,13 +1787,10 @@ async function collect_staking() {
             return true;
         });
         
+        logNoPrice();
         console.log(`  📦 ${uniqueRecords.length} staking records (from Lido fallback)`);
         return await upsertBatch('historical_staking', uniqueRecords);
     }
-    
-    // Get ETH prices for TVL calculation
-    const { data: prices } = await supabase.from('historical_eth_price').select('date, close').order('date', { ascending: false }).limit(1100);
-    const priceMap = new Map(prices?.map(p => [p.date, parseFloat(p.close)]) || []);
     
     const cutoff = Date.now() - (1095 * 24 * 60 * 60 * 1000);
     const records = [];
@@ -1808,9 +1810,10 @@ async function collect_staking() {
         const date = point.timestamp.split('T')[0];
         const lidoTvlUsd = point.tvlUsd || 0;
         const apr = point.apy || 0;
-        const price = priceMap.get(date) || 3500;
+        const price = priceMap.get(date);
         
         if (lidoTvlUsd <= 0) continue;
+        if (!price) { noPrice.push(date); continue; }
         
         const lidoStakedEth = lidoTvlUsd / price;
         const marketShare = getMarketShare(date);
@@ -1834,6 +1837,7 @@ async function collect_staking() {
         return true;
     });
     
+    logNoPrice();
     console.log(`  📦 ${uniqueRecords.length} staking records with APR`);
     return await upsertBatch('historical_staking', uniqueRecords);
 }
@@ -2806,8 +2810,7 @@ async function main() {
     results.staking_apr = await runCollector('Staking APR', collect_staking_apr, 6, 38); await sleep(500);
     results.eth_in_defi = await runCollector('ETH in DeFi', collect_eth_in_defi, 7, 38); await sleep(500);
     results.dex_volume = await runCollector('DEX Volume', collect_dex_volume, 8, 38); await sleep(500);
-    results.dex_by_protocol = await runCollector('DEX by Protocol', collect_dex_by_protocol, 9, 38); await sleep(500);
-    results.staking = await runCollector('Staking Data', collect_staking, 10, 38);
+    results.dex_by_protocol = await runCollector('DEX by Protocol', collect_dex_by_protocol, 9, 38);
     
     console.log(`  ✓ DefiLlama: ${((Date.now() - defiLlamaStart) / 1000).toFixed(1)}s`);
     
@@ -2818,6 +2821,8 @@ async function main() {
     const priceStart = Date.now();
     
     results.eth_price = await runCollector('ETH Price', collect_eth_price, 11, 38); await sleep(500);
+    // 어제 종가가 들어온 뒤에 계산한다
+    results.staking = await runCollector('Staking Data', collect_staking, 10, 38); await sleep(500);
     results.eth_btc = await runCollector('ETH/BTC Ratio', collect_eth_btc, 12, 38); await sleep(500);
     results.eth_dominance = await runCollector('ETH Dominance', collect_eth_dominance, 13, 38); await sleep(500);
     results.global_mcap = await runCollector('Global MCap', collect_global_mcap, 14, 38);
